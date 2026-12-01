@@ -334,7 +334,13 @@ class HookEntry : IXposedHookLoadPackage {
         }
 
         val prefCls = pickPrefClass() ?: return
-        val pref = XposedHelpers.newInstance(prefCls, context)
+        // 不同 ROM 的 Preference 构造器可能不是 (Context)，构造失败就放弃注入，
+        // 绝不让异常冒到设置首页把 Settings 带崩。
+        val pref = runCatching { XposedHelpers.newInstance(prefCls, context) }.getOrNull()
+            ?: run {
+                log("AOSP：Preference 构造失败（${prefCls.name}），跳过注入")
+                return
+            }
         runCatching { XposedHelpers.callMethod(pref, "setKey", ENTRY_KEY) }
         runCatching { XposedHelpers.callMethod(pref, "setTitle", moduleLabel(context) ?: APP_PKG) }
         appString(context, "set_hook_settings_entry_summary")?.let {
@@ -363,7 +369,8 @@ class HookEntry : IXposedHookLoadPackage {
         val cls = runCatching { XposedHelpers.findClass(CATEGORY_ANDROIDX, cl) }.getOrNull()
             ?: runCatching { XposedHelpers.findClass(CATEGORY_FRAMEWORK, cl) }.getOrNull()
             ?: return null
-        val cat = XposedHelpers.newInstance(cls, context)
+        val cat = runCatching { XposedHelpers.newInstance(cls, context) }.getOrNull()
+            ?: return null
         runCatching { XposedHelpers.callMethod(cat, "setKey", ENTRY_KEY + "_group") }
         runCatching { XposedHelpers.callMethod(cat, "setTitle", title) }
         runCatching { XposedHelpers.callMethod(cat, "setPersistent", false) }
@@ -377,12 +384,13 @@ class HookEntry : IXposedHookLoadPackage {
      */
     private fun insertAt(fragment: Any, screen: Any, target: Any, position: String) {
         val added = runCatching {
-            XposedHelpers.callMethod(screen, "addPreference", target) as Boolean
+            XposedHelpers.callMethod(screen, "addPreference", target) as? Boolean ?: false
         }.getOrDefault(false)
         if (!added) return
 
-        val count = runCatching { XposedHelpers.callMethod(screen, "getPreferenceCount") as Int }
-            .getOrDefault(0)
+        val count = runCatching {
+            XposedHelpers.callMethod(screen, "getPreferenceCount") as? Int ?: 0
+        }.getOrDefault(0)
         val toIndex = when (position) {
             POSITION_TOP -> 0
             POSITION_BOTTOM -> (count - 1).coerceAtLeast(0)

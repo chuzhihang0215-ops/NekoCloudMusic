@@ -423,6 +423,16 @@ class SessionStore(context: Context) {
         get() = prefs.getFloat(KEY_FONT_SCALE, 1f).coerceIn(FONT_SCALE_MIN, FONT_SCALE_MAX)
         set(value) = prefs.edit { putFloat(KEY_FONT_SCALE, value.coerceIn(FONT_SCALE_MIN, FONT_SCALE_MAX)) }
 
+    /**
+     * 界面风格：google（默认，Material 3 规范外观）/ neri（NeriPlayer 式紧凑外观）。
+     *
+     * 已合并原来的「Google 界面」「Neri 界面」两个独立开关 —— 两者本质是同一件事
+     * （界面组件风格），分成两个开关既冗余又容易互相矛盾，所以统一成单选。
+     */
+    var uiStyle: String
+        get() = prefs.getString(KEY_UI_STYLE, UI_STYLE_DEFAULT) ?: UI_STYLE_DEFAULT
+        set(value) = prefs.edit { putString(KEY_UI_STYLE, value) }
+
     // ---------- 网络探测 ----------
     /**
      * 首页网络徽标的刷新间隔（秒）：0.01（几乎连续探测）~ 999。
@@ -755,6 +765,12 @@ class SessionStore(context: Context) {
                 .getString(KEY_LANGUAGE, KEY_LANGUAGE_DEFAULT) ?: KEY_LANGUAGE_DEFAULT
         private const val KEY_UI_SCALE = "ui_scale"
         private const val KEY_FONT_SCALE = "font_scale"
+        private const val KEY_UI_STYLE = "ui_style"
+
+        /** 界面风格取值。 */
+        const val UI_STYLE_GOOGLE = "google"
+        const val UI_STYLE_NERI = "neri"
+        const val UI_STYLE_DEFAULT = UI_STYLE_GOOGLE
 
         /** 界面大小倍数上下限（1f 为默认）。 */
         const val UI_SCALE_MIN = 0.85f

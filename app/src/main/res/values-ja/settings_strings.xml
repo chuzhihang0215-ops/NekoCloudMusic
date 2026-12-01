@@ -219,4 +219,9 @@
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>
+
+    <string name="set_ui_style_title">インターフェーススタイル</string>
+    <string name="set_ui_style_desc">全体のコンポーネントスタイル。変更は即座に反映されます</string>
+    <string name="set_ui_style_google">Google UI</string>
+    <string name="set_ui_style_neri">Neri UI</string>
 </resources>

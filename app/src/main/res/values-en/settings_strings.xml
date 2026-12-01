@@ -219,4 +219,9 @@
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
+
+    <string name="set_ui_style_title">Interface style</string>
+    <string name="set_ui_style_desc">Overall component style; applies immediately</string>
+    <string name="set_ui_style_google">Google UI</string>
+    <string name="set_ui_style_neri">Neri UI</string>
 </resources>

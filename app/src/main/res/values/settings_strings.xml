@@ -222,4 +222,10 @@
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
+
+    <!-- 界面风格：原来「Google 界面」「Neri 界面」两个开关合并成一个单选 -->
+    <string name="set_ui_style_title">界面风格</string>
+    <string name="set_ui_style_desc">整体组件风格；切换后立即生效</string>
+    <string name="set_ui_style_google">Google UI</string>
+    <string name="set_ui_style_neri">Neri UI</string>
 </resources>

@@ -126,6 +126,15 @@ private val appearances = listOf(
     Appearance(AppTheme.DARK, R.string.set_theme_dark),
 )
 
+/**
+ * 界面风格选项：原来「Google 界面」「Neri 界面」是两个独立开关，
+ * 本质是同一件事（组件外观风格），合并成一个单选，避免两边互相矛盾。
+ */
+private val uiStyles = listOf(
+    ChipOption(SessionStore.UI_STYLE_GOOGLE, R.string.set_ui_style_google),
+    ChipOption(SessionStore.UI_STYLE_NERI, R.string.set_ui_style_neri),
+)
+
 /** 屏幕方向：手机想用平板那样的横屏排版、平板想锁竖屏，都从这里切。 */
 private val orientationOptions = listOf(
     ChipOption("auto", R.string.set_auto),
@@ -467,6 +476,7 @@ private fun ThemeSection() {
     var language by remember { mutableStateOf(store.language) }
     var uiScale by remember { mutableStateOf(AppTheme.uiScale) }
     var fontScale by remember { mutableStateOf(AppTheme.fontScale) }
+    var uiStyle by remember { mutableStateOf(store.uiStyle) }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -558,6 +568,33 @@ private fun ThemeSection() {
             }
 
             GroupDivider()
+
+            // 界面风格：原「Google 界面」「Neri 界面」两个开关合并为一个单选
+            SectionIntro(
+                stringResource(R.string.set_ui_style_title),
+                stringResource(R.string.set_ui_style_desc),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                uiStyles.forEach { style ->
+                    FilterChip(
+                        selected = uiStyle == style.id,
+                        onClick = {
+                            if (uiStyle != style.id) {
+                                uiStyle = style.id
+                                store.uiStyle = style.id
+                                // 风格影响整个组件树，重建 Activity 最稳
+                                activity?.recreate()
+                            }
+                        },
+                        label = { Text(stringResource(style.label), color = textColor) },
+                    )
+                }
+            }
 
             SectionIntro(
                 stringResource(R.string.set_ui_size),
