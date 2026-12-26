@@ -29,4 +29,5 @@
     <string name="app_durmath_wrong">答えが違います。もう一度計算してください</string>
     <string name="app_durmath_ok">再生を開始</string>
     <string name="app_durmath_cancel">再生しない</string>
+    <string name="app_tab_dynamics">動態</string>
 </resources>

@@ -29,4 +29,5 @@
     <string name="app_durmath_wrong">Wrong answer, try again</string>
     <string name="app_durmath_ok">Start playing</string>
     <string name="app_durmath_cancel">Do not play</string>
+    <string name="app_tab_dynamics">Feed</string>
 </resources>

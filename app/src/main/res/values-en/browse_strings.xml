@@ -15,6 +15,9 @@
     <string name="home_not_connected">Offline</string>
     <string name="home_checking">Checking…</string>
     <string name="home_latency">%1$sms</string>
+    <string name="home_continue_title">Continue listening</string>
+    <string name="home_continue_subtitle">Pick up where you left off</string>
+    <string name="home_daily_subtitle">%1$s songs picked for today</string>
 
     <!-- Search (Search.kt) -->
     <string name="srch_tab_songs">Songs</string>
@@ -27,7 +30,6 @@
     <string name="srch_fail">Search failed</string>
     <string name="srch_suggest">Suggested searches</string>
     <string name="srch_hot">Popular searches</string>
-    <string name="srch_history_hint">Tap to search again, long-press to remove one</string>
     <string name="srch_in_source">Search songs in %1$s</string>
     <string name="srch_prompt">Enter a keyword to search</string>
     <string name="srch_empty">No results found</string>
@@ -40,6 +42,7 @@
     <!-- Search button (right of the input) and search history -->
     <string name="srch_action">Search</string>
     <string name="srch_history">Search history</string>
+    <string name="home_qq_playlists">QQ Music playlists</string>
     <string name="srch_history_clear">Clear</string>
 
     <!-- Artist (Artist.kt) -->
@@ -80,6 +83,11 @@
     <string name="cmt_sign_in">Sign in</string>
     <string name="cmt_hot">Hot comment</string>
     <string name="cmt_reply">Reply: %1$s</string>
+    <string name="cmt_action_fail">Action failed, please try again</string>
+    <string name="cmt_reply_to">Reply to @%1$s</string>
+    <string name="cmt_cancel_reply">Cancel reply</string>
+    <string name="cmt_like">Like</string>
+    <string name="cmt_reply_button">Reply</string>
 
     <!-- Playlist detail (PlaylistDetail.kt) -->
     <string name="pld_load_fail">Could not load playlist</string>

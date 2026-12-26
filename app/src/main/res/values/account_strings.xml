@@ -9,14 +9,21 @@
     <!-- 顶栏标题与返回 -->
     <string name="lgn_title_captcha">验证码登录</string>
     <string name="lgn_title_netease">网易云登录</string>
-    <string name="lgn_title_kugou">酷狗登录</string>
+    <string name="lgn_title_kugou">酷狗概念版登录</string>
     <string name="lgn_title_bili">B 站登录</string>
     <string name="lgn_title_youtube">YouTube 登录</string>
     <string name="lgn_title_qr">扫码登录</string>
+    <string name="lgn_tab_phone">手机号登录</string>
+    <string name="lgn_tab_web">网页登录</string>
+    <string name="lgn_kugou_phone_title">酷狗概念版手机号登录</string>
+    <string name="lgn_kugou_phone_note">验证码由酷狗概念版发送；没有账号请先在酷狗音乐概念版 App 注册。</string>
     <string name="lgn_back">返回</string>
 
     <!-- 网页登录（网易云 / YouTube） -->
     <string name="lgn_netease_web_hint">请在下方页面完成网易云音乐登录</string>
+    <string name="lgn_bili_web_hint">请在下方页面完成哔哩哔哩登录；不支持扫码时可在页面中选择手机号登录</string>
+    <string name="lgn_qq_web_hint">请在下方页面完成 QQ 音乐登录，检测到 QQ 登录 Cookie 后会自动保存</string>
+    <string name="lgn_kuwo_web_hint">请在下方页面完成酷我音乐登录，检测到账号 Cookie 后会自动保存</string>
     <string name="lgn_google_web_hint">请在下方页面完成 Google 账号登录</string>
     <string name="lgn_paste_hint">在电脑浏览器里登录 music.youtube.com，打开开发者工具 → Network，点任意请求把 Request Headers 里的 Cookie 整段（可连同 Authorization）粘贴到下面</string>
     <string name="lgn_back_to_web">返回网页登录</string>
@@ -58,9 +65,9 @@
     <string name="lgn_qr_scanned">已扫描，请在手机上确认登录</string>
     <string name="lgn_qr_cookie_incomplete">登录确认但 Cookie 不完整，请重试</string>
     <string name="lgn_qr_expired">二维码已过期，请刷新</string>
-    <string name="lgn_qr_kugou_title">使用酷狗音乐 App 扫描二维码</string>
-    <string name="lgn_qr_kugou_subtitle">登录后可同步「我喜欢」与歌单</string>
-    <string name="lgn_qr_kugou_waiting">请打开酷狗音乐 App 扫码</string>
+    <string name="lgn_qr_kugou_title">使用酷狗概念版 App 扫描二维码</string>
+    <string name="lgn_qr_kugou_subtitle">登录后可领取概念版会员并同步「我喜欢」</string>
+    <string name="lgn_qr_kugou_waiting">请打开酷狗概念版 App 扫码</string>
     <string name="lgn_qr_kugou_scanned">已扫码，请在手机上确认登录</string>
     <string name="lgn_qr_bili_title">使用哔哩哔哩 App 扫描二维码</string>
     <string name="lgn_qr_bili_subtitle">登录后可同步收藏夹与「我喜欢」</string>
@@ -77,6 +84,8 @@
     <string name="lib_tab_netease">网易云</string>
     <string name="lib_tab_kugou">酷狗</string>
     <string name="lib_tab_bili">B站</string>
+    <string name="lib_tab_qq">QQ 音乐</string>
+    <string name="lib_tab_youtube">YouTube</string>
 
     <!-- 最近播放 / 本地 -->
     <string name="lib_recent_empty">还没有播放记录，去首页或搜索听几首吧</string>
@@ -117,12 +126,12 @@
     <string name="lib_netease_tip_offline">网络不可达，暂无本地歌单缓存</string>
     <string name="lib_netease_tip_fallback">暂未取到你的歌单，已展示推荐歌单</string>
     <string name="lib_netease_tip_login">登录网易云账号即可同步你的歌单</string>
-    <string name="lib_netease_empty_in">还没有歌单</string>
-    <string name="lib_netease_empty_out">登录后同步你的歌单</string>
+    <string name="lib_netease_empty_in">还没有「我喜欢」</string>
+    <string name="lib_netease_empty_out">登录后查看网易云歌单</string>
     <string name="lib_recommended">推荐歌单</string>
     <string name="lib_my_playlists">我的歌单</string>
-    <string name="lib_kugou_empty">登录酷狗账号后同步「我喜欢」与歌单</string>
-    <string name="lib_bili_empty">登录 B 站账号后同步收藏夹</string>
+    <string name="lib_kugou_empty">登录酷狗概念版查看我的歌单</string>
+    <string name="lib_bili_empty">登录 B 站一起干杯</string>
     <string name="lib_bili_folders">收藏夹</string>
     <string name="lib_bili_created">创建的收藏夹</string>
     <string name="lib_bili_subscribed">订阅的收藏夹</string>
@@ -131,23 +140,66 @@
     <!-- ===================== Mine.kt（账号卡片） ===================== -->
 
     <string name="min_netease_title">网易云音乐</string>
-    <string name="min_kugou_title">酷狗音乐</string>
+    <string name="min_kugou_title">酷狗概念版</string>
     <string name="min_bili_title">哔哩哔哩</string>
     <string name="min_logged_in">已登录</string>
     <string name="min_netease_status_vip">%1$s · 黑胶VIP</string>
     <string name="min_netease_status">%1$s · 网易云账号</string>
     <string name="min_netease_offline">未登录（登录后可同步歌单、播放会员歌曲）</string>
-    <string name="min_kugou_status">%1$s · 酷狗账号</string>
-    <string name="min_kugou_offline">未登录（登录后可同步「我喜欢」与歌单）</string>
+    <string name="min_kugou_status">%1$s · 酷狗概念版账号</string>
+    <string name="min_kugou_status_vip">%1$s · 概念版会员</string>
+    <string name="min_kugou_status_tvip">%1$s · 畅听VIP（非概念版）</string>
+    <string name="min_kugou_vip_expiry">%1$s 到期</string>
+    <string name="min_kugou_vip_no_expiry">到期时间未知</string>
+    <string name="min_kugou_offline">未登录（登录酷狗概念版后可领取会员、同步「我喜欢」）</string>
     <string name="min_bili_status">%1$s · 播放视频的音频轨</string>
     <string name="min_bili_offline">未登录（登录后可同步收藏夹与「我喜欢」）</string>
+    <string name="min_youtube_offline">未登录（登录后可同步 YouTube Music 歌单并使用账号音质）</string>
+    <string name="min_qq_offline">未登录（登录后可同步 QQ 音乐歌单并使用账号音质）</string>
+    <string name="min_kuwo_offline">未登录（登录后可同步酷我音乐歌单并使用账号音质）</string>
     <string name="min_switch_account">切换账号</string>
     <string name="min_sign_out">退出</string>
     <string name="min_web_login">网页登录</string>
     <string name="min_captcha">验证码</string>
     <string name="min_qr_login">扫码登录</string>
+    <string name="min_login">登录</string>
     <string name="min_likes">我喜欢</string>
     <string name="min_kugou_likes_missing">未在酷狗账号里找到「我喜欢」歌单</string>
     <string name="min_no_folder">未找到可用的收藏夹</string>
     <string name="min_song_count">%1$s 首</string>
+
+    <!-- 设置 → 播放：酷狗概念版会员 -->
+    <string name="kugou_vip_section_title">酷狗概念版会员</string>
+    <string name="kugou_vip_section_desc">每天可领取听歌会员，并有机会升级为概念版 VIP</string>
+    <string name="kugou_vip_auto_claim_title">自动领取每日会员</string>
+    <string name="kugou_vip_auto_claim_desc">打开应用或开始播放时自动领取，每天只执行一次</string>
+    <string name="kugou_vip_claim_now">立即领取会员</string>
+    <string name="kugou_vip_claiming">领取中…</string>
+    <string name="kugou_vip_status_active">%1$s · %2$s到期</string>
+    <string name="kugou_vip_status_inactive">非概念版会员</string>
+    <string name="kugou_vip_current_label">当前状态：%1$s</string>
+    <string name="kugou_vip_label_concept">概念版VIP</string>
+    <string name="kugou_vip_label_tvip">畅听VIP</string>
+    <string name="kugou_vip_label_generic">VIP</string>
+    <string name="kugou_vip_need_login">请先在账号里登录酷狗概念版</string>
+    <string name="kugou_vip_claim_failed">领取失败，请稍后重试</string>
+    <string name="kugou_vip_claim_upgraded">今日已领取并升级为概念版 VIP</string>
+    <string name="kugou_vip_claim_no_upgrade">今日会员已领取，升级未成功</string>
+    <string name="kugou_vip_upgrade_done">已升级为概念版 VIP</string>
+    <string name="kugou_vip_already_tvip">今日畅听 VIP 已领取</string>
+    <string name="kugou_vip_already_claimed">今日会员已领取</string>
+    <string name="kugou_vip_claim_error">领取异常：%1$s</string>
+    <string name="kugou_vip_last_success">上次领取：%1$s 成功</string>
+    <string name="kugou_vip_last_failed">上次失败：%1$s</string>
+    <string name="kugou_vip_retry_later">请稍后重试</string>
+    <string name="kugou_vip_idle_logged_in">登录后每天自动领取一次</string>
+    <string name="lib_kugou_empty_in">还没有歌单</string>
+    <string name="lib_bili_empty_in">还没有歌单或收藏</string>
+    <string name="lib_qq_tip_login">登录 QQ 音乐账号即可同步你的歌单</string>
+    <string name="lib_qq_tip_offline">网络不可达，暂无 QQ 音乐歌单</string>
+    <string name="lib_qq_tip_fallback">暂未取到你的 QQ 歌单，已展示推荐歌单</string>
+    <string name="lib_qq_empty">登录后查看 QQ 音乐歌单</string>
+    <string name="lib_qq_empty_in">还没有 QQ 音乐歌单</string>
+    <string name="lib_youtube_empty">登录 YouTube 后查看歌单</string>
+    <string name="lib_youtube_empty_in">还没有 YouTube Music 歌单</string>
 </resources>

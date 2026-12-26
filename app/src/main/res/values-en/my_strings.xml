@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_shortcut_favorites">Favorites</string>
+    <string name="my_shortcut_cloud">My cloud</string>
+    <string name="my_shortcut_mv">Saved MVs</string>
+    <string name="my_favorites_title">Favorites</string>
+    <string name="my_favorites_empty">Sign in to sync favorites from each platform</string>
+    <string name="my_favorites_login">Sign in from Settings</string>
+    <string name="my_cloud_title">My cloud</string>
+    <string name="my_cloud_login_needed">Sign in to Kugou Concept first</string>
+    <string name="my_cloud_count">%1$d songs</string>
+    <string name="my_cloud_capacity">%1$s / %2$s</string>
+    <string name="my_cloud_remaining">%1$s left</string>
+    <string name="my_cloud_empty">No songs in the cloud yet</string>
+    <string name="my_cloud_empty_hint">Upload music to the Kugou Concept cloud and it will appear here</string>
+    <string name="my_cloud_load_fail">Could not load the cloud</string>
+    <string name="my_cloud_load_more">Load more</string>
+    <string name="my_cloud_no_more">All loaded</string>
+    <string name="my_mv_title">Saved MVs</string>
+    <string name="my_mv_empty">No saved MVs yet</string>
+    <string name="my_mv_empty_hint">Tap the heart on a video page to save it here</string>
+    <string name="my_mv_favorite">Save MV</string>
+    <string name="my_mv_unfavorite">Remove saved MV</string>
+    <string name="my_mv_favorited">MV saved</string>
+    <string name="my_mv_unfavorited">Removed from saved MVs</string>
+    <string name="my_mv_remove">Remove</string>
+    <string name="my_mv_untitled">Bilibili video</string>
+</resources>

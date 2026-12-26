@@ -4,5 +4,5 @@
     <color name="window_background">#FFF7F8FC</color>
     <color name="brand_primary">#FF3A6BFF</color>
     <color name="brand_secondary">#FF7C5CFF</color>
-    <color name="ic_launcher_background">#FF101728</color>
+    <color name="ic_launcher_background">#FFFFFFFF</color>
 </resources>

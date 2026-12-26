@@ -3,6 +3,8 @@
 <resources>
     <!-- 品牌名：日文界面里照原品牌书写，不音译 -->
     <string name="src_netease">NetEase Cloud Music</string>
+    <string name="src_qq">QQ ミュージック</string>
+    <string name="src_kuwo">酷我ミュージック</string>
     <string name="src_kugou">Kugou Music</string>
     <string name="src_bilibili">bilibili</string>
     <string name="src_youtube">YouTube</string>

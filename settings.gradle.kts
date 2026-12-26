@@ -24,5 +24,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "YZLiYin"
+rootProject.name = "CloudMusic"
 include(":app")

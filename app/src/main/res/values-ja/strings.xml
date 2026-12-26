@@ -3,7 +3,7 @@
   日本語。values/ は中国語（デフォルト）なので、ここに無いキーは中国語にフォールバックする。
 -->
 <resources>
-    <string name="app_name">音之理音</string>
+    <string name="app_name">CloudMusic</string>
     <string name="tagline">聴けば、それが理</string>
 
     <string name="nav_home">ホーム</string>

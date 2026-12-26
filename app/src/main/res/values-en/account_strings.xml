@@ -6,7 +6,7 @@
     <!-- Top bar titles and back -->
     <string name="lgn_title_captcha">Sign in with verification code</string>
     <string name="lgn_title_netease">NetEase Cloud Music sign in</string>
-    <string name="lgn_title_kugou">Kugou Music sign in</string>
+    <string name="lgn_title_kugou">Kugou Concept sign in</string>
     <string name="lgn_title_bili">Bilibili sign in</string>
     <string name="lgn_title_youtube">YouTube sign in</string>
     <string name="lgn_title_qr">Sign in with QR code</string>
@@ -55,9 +55,9 @@
     <string name="lgn_qr_scanned">Scanned. Confirm the sign-in on your phone</string>
     <string name="lgn_qr_cookie_incomplete">Sign-in confirmed, but the cookie is incomplete. Please try again</string>
     <string name="lgn_qr_expired">The QR code has expired. Refresh it</string>
-    <string name="lgn_qr_kugou_title">Scan the QR code with the Kugou Music app</string>
-    <string name="lgn_qr_kugou_subtitle">Sign in to sync your favorites and playlists</string>
-    <string name="lgn_qr_kugou_waiting">Open the Kugou Music app and scan</string>
+    <string name="lgn_qr_kugou_title">Scan the QR code with the Kugou Concept app</string>
+    <string name="lgn_qr_kugou_subtitle">Sign in to claim Concept membership and sync favorites</string>
+    <string name="lgn_qr_kugou_waiting">Open the Kugou Concept app and scan</string>
     <string name="lgn_qr_kugou_scanned">Scanned. Confirm the sign-in on your phone</string>
     <string name="lgn_qr_bili_title">Scan the QR code with the Bilibili app</string>
     <string name="lgn_qr_bili_subtitle">Sign in to sync your favorite folders and favorites</string>
@@ -74,6 +74,8 @@
     <string name="lib_tab_netease">NetEase Music</string>
     <string name="lib_tab_kugou">Kugou Music</string>
     <string name="lib_tab_bili">Bilibili</string>
+    <string name="lib_tab_qq">QQ Music</string>
+    <string name="lib_tab_youtube">YouTube</string>
 
     <!-- Recently played / Local -->
     <string name="lib_recent_empty">No play history yet. Find something to play from Home or Search</string>
@@ -114,12 +116,12 @@
     <string name="lib_netease_tip_offline">Network unreachable, no cached playlists stored locally</string>
     <string name="lib_netease_tip_fallback">Could not load your playlists, showing recommendations instead</string>
     <string name="lib_netease_tip_login">Sign in to your NetEase Cloud Music account to sync your playlists</string>
-    <string name="lib_netease_empty_in">No playlists yet</string>
-    <string name="lib_netease_empty_out">Sign in to sync your playlists</string>
+    <string name="lib_netease_empty_in">No favorites yet</string>
+    <string name="lib_netease_empty_out">Sign in to view your NetEase Cloud playlists</string>
     <string name="lib_recommended">Recommended playlists</string>
     <string name="lib_my_playlists">My playlists</string>
-    <string name="lib_kugou_empty">Sign in to your Kugou account to sync your favorites and playlists</string>
-    <string name="lib_bili_empty">Sign in to your Bilibili account to sync your favorite folders</string>
+    <string name="lib_kugou_empty">Sign in to Kugou Concept to view your playlists</string>
+    <string name="lib_bili_empty">Sign in to Bilibili — let’s cheer together</string>
     <string name="lib_bili_folders">Favorite folders</string>
     <string name="lib_bili_created">Created folders</string>
     <string name="lib_bili_subscribed">Subscribed folders</string>
@@ -128,16 +130,19 @@
     <!-- ===================== Mine.kt (account cards) ===================== -->
 
     <string name="min_netease_title">NetEase Cloud Music</string>
-    <string name="min_kugou_title">Kugou Music</string>
+    <string name="min_kugou_title">Kugou Concept</string>
     <string name="min_bili_title">Bilibili</string>
     <string name="min_logged_in">Signed in</string>
     <string name="min_netease_status_vip">%1$s · Black VIP</string>
     <string name="min_netease_status">%1$s · NetEase account</string>
     <string name="min_netease_offline">Not signed in (sign in to sync playlists and play premium songs)</string>
-    <string name="min_kugou_status">%1$s · Kugou account</string>
-    <string name="min_kugou_offline">Not signed in (sign in to sync favorites and playlists)</string>
+    <string name="min_kugou_status">%1$s · Kugou Concept account</string>
+    <string name="min_kugou_offline">Not signed in (sign in to Kugou Concept to claim membership and sync favorites)</string>
     <string name="min_bili_status">%1$s · Audio track of played videos</string>
     <string name="min_bili_offline">Not signed in (sign in to sync favorite folders and favorites)</string>
+    <string name="min_youtube_offline">Not signed in (sign in to sync YouTube Music playlists and use account quality)</string>
+    <string name="min_qq_offline">Not signed in (sign in to sync QQ Music playlists and use account quality)</string>
+    <string name="min_kuwo_offline">Not signed in (sign in to sync Kuwo Music playlists and use account quality)</string>
     <string name="min_switch_account">Switch account</string>
     <string name="min_sign_out">Sign out</string>
     <string name="min_web_login">Web sign-in</string>
@@ -147,4 +152,49 @@
     <string name="min_kugou_likes_missing">No favorites playlist found in your Kugou account</string>
     <string name="min_no_folder">No favorite folders available</string>
     <string name="min_song_count">%1$s songs</string>
+    <string name="lgn_tab_phone">Phone sign in</string>
+    <string name="lgn_tab_web">Web sign in</string>
+    <string name="lgn_kugou_phone_title">Kugou Concept phone sign in</string>
+    <string name="lgn_kugou_phone_note">The code is sent by Kugou Concept. Register in the Kugou Concept app first if you do not have an account.</string>
+    <string name="lgn_bili_web_hint">Complete Bilibili sign-in below; if QR is unavailable, choose phone sign-in on the page</string>
+    <string name="lgn_qq_web_hint">Complete QQ Music sign-in below; the QQ cookie is saved automatically when detected</string>
+    <string name="lgn_kuwo_web_hint">Complete Kuwo Music sign-in below; the account cookie is saved automatically when detected</string>
+    <string name="min_kugou_status_vip">%1$s · Concept VIP</string>
+    <string name="min_kugou_status_tvip">%1$s · Listen VIP (not Concept)</string>
+    <string name="min_kugou_vip_expiry">Expires %1$s</string>
+    <string name="min_kugou_vip_no_expiry">Expiry unknown</string>
+    <string name="min_login">Sign in</string>
+    <string name="kugou_vip_section_title">Kugou Concept membership</string>
+    <string name="kugou_vip_section_desc">Claim listening membership every day and upgrade to Concept VIP when available</string>
+    <string name="kugou_vip_auto_claim_title">Auto-claim daily membership</string>
+    <string name="kugou_vip_auto_claim_desc">Claims when the app opens or playback starts, once per day</string>
+    <string name="kugou_vip_claim_now">Claim membership now</string>
+    <string name="kugou_vip_claiming">Claiming…</string>
+    <string name="kugou_vip_status_active">%1$s · expires %2$s</string>
+    <string name="kugou_vip_status_inactive">Not a Concept member</string>
+    <string name="kugou_vip_current_label">Current status: %1$s</string>
+    <string name="kugou_vip_label_concept">Concept VIP</string>
+    <string name="kugou_vip_label_tvip">Listen VIP</string>
+    <string name="kugou_vip_label_generic">VIP</string>
+    <string name="kugou_vip_need_login">Sign in to Kugou Concept in Accounts first</string>
+    <string name="kugou_vip_claim_failed">Could not claim. Please try again</string>
+    <string name="kugou_vip_claim_upgraded">Claimed and upgraded to Concept VIP</string>
+    <string name="kugou_vip_claim_no_upgrade">Membership claimed, but the upgrade did not succeed</string>
+    <string name="kugou_vip_upgrade_done">Upgraded to Concept VIP</string>
+    <string name="kugou_vip_already_tvip">Today’s Listen VIP was already claimed</string>
+    <string name="kugou_vip_already_claimed">Today’s membership was already claimed</string>
+    <string name="kugou_vip_claim_error">Claim failed: %1$s</string>
+    <string name="kugou_vip_last_success">Last claim: succeeded at %1$s</string>
+    <string name="kugou_vip_last_failed">Last failure: %1$s</string>
+    <string name="kugou_vip_retry_later">try again later</string>
+    <string name="kugou_vip_idle_logged_in">Claims automatically once a day after sign-in</string>
+    <string name="lib_kugou_empty_in">No playlists yet</string>
+    <string name="lib_bili_empty_in">No playlists or favorites yet</string>
+    <string name="lib_qq_tip_login">Sign in to QQ Music to sync your playlists</string>
+    <string name="lib_qq_tip_offline">Network unreachable, no QQ Music playlists available</string>
+    <string name="lib_qq_tip_fallback">Could not load your QQ playlists, showing recommendations instead</string>
+    <string name="lib_qq_empty">Sign in to view your QQ Music playlists</string>
+    <string name="lib_qq_empty_in">No QQ Music playlists yet</string>
+    <string name="lib_youtube_empty">Sign in to YouTube to view your playlists</string>
+    <string name="lib_youtube_empty_in">No YouTube Music playlists yet</string>
 </resources>

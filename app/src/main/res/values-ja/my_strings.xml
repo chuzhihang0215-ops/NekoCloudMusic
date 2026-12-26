@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_shortcut_favorites">お気に入り</string>
+    <string name="my_shortcut_cloud">マイクラウド</string>
+    <string name="my_shortcut_mv">保存した MV</string>
+    <string name="my_favorites_title">お気に入り</string>
+    <string name="my_favorites_empty">各プラットフォームのお気に入りを同期するにはログインしてください</string>
+    <string name="my_favorites_login">設定からログイン</string>
+    <string name="my_cloud_title">マイクラウド</string>
+    <string name="my_cloud_login_needed">先に Kugou コンセプト版へログインしてください</string>
+    <string name="my_cloud_count">%1$d 曲</string>
+    <string name="my_cloud_capacity">%1$s / %2$s</string>
+    <string name="my_cloud_remaining">残り %1$s</string>
+    <string name="my_cloud_empty">クラウドにはまだ曲がありません</string>
+    <string name="my_cloud_empty_hint">Kugou コンセプト版アプリでクラウドに音楽をアップロードするとここに表示されます</string>
+    <string name="my_cloud_load_fail">クラウドの読み込みに失敗しました</string>
+    <string name="my_cloud_load_more">もっと読み込む</string>
+    <string name="my_cloud_no_more">すべて読み込みました</string>
+    <string name="my_mv_title">保存した MV</string>
+    <string name="my_mv_empty">保存した MV はまだありません</string>
+    <string name="my_mv_empty_hint">動画ページでハートを押すと保存できます</string>
+    <string name="my_mv_favorite">MV を保存</string>
+    <string name="my_mv_unfavorite">保存した MV を解除</string>
+    <string name="my_mv_favorited">MV を保存しました</string>
+    <string name="my_mv_unfavorited">保存した MV から削除しました</string>
+    <string name="my_mv_remove">削除</string>
+    <string name="my_mv_untitled">Bilibili 動画</string>
+</resources>

@@ -3,6 +3,8 @@
 <resources>
     <!-- Brand names are kept in their official spelling; they do not change per language. -->
     <string name="src_netease">NetEase Cloud Music</string>
+    <string name="src_qq">QQ Music</string>
+    <string name="src_kuwo">Kuwo Music</string>
     <string name="src_kugou">Kugou Music</string>
     <string name="src_bilibili">bilibili</string>
     <string name="src_youtube">YouTube</string>

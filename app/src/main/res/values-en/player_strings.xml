@@ -33,6 +33,7 @@
 
     <!-- Top bar icon descriptions -->
     <string name="pl_comment">Comment</string>
+    <string name="pl_comment_unavailable">No comments found for this song yet</string>
     <string name="pl_more">More</string>
 
     <!-- Bilibili video: how to open -->
@@ -63,6 +64,7 @@
     <string name="pl_quality">Quality</string>
     <string name="pl_speed">Speed</string>
     <string name="pl_lyric_style">Lyric style</string>
+    <string name="pl_lyric_style_short">Lyrics</string>
 
     <!-- Quality levels (label holds a resource id; selection compares ids) -->
     <string name="pl_q_standard">Standard</string>
@@ -112,6 +114,11 @@
 
     <!-- Lyric style dialog -->
     <string name="pl_font_size">Font size</string>
+    <string name="pl_lyric_font_size">Lyric font size</string>
+    <string name="pl_lyric_alignment">Alignment</string>
+    <string name="pl_lyric_align_left">Left</string>
+    <string name="pl_lyric_align_center">Center</string>
+    <string name="pl_lyric_align_right">Right</string>
     <string name="pl_wave_amount">Wave amount</string>
     <string name="pl_glow_amount">Glow amount</string>
     <string name="pl_restore_default">Reset to default</string>
@@ -133,6 +140,7 @@
     <string name="pl_match_platforms">Platforms</string>
     <string name="pl_match_source_netease">NetEase</string>
     <string name="pl_match_source_kugou">Kugou</string>
+    <string name="pl_match_source_qq">QQ Music</string>
     <string name="pl_match_search">Search</string>
     <string name="pl_match_hint">Search candidates by keyword, then pick the right one. Selecting replaces the current lyrics and can still be edited afterwards.</string>
     <string name="pl_match_loading">Matching lyrics on the selected platforms…</string>

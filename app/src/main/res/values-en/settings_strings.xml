@@ -70,7 +70,7 @@
 
     <!-- Hook: Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">After installing, enable YZLiYin in LSPosed and add the System Settings scope, then reopen System Settings to see the entry</string>
+    <string name="set_hook_xposed_desc">After installing, enable CloudMusic in LSPosed and add the System Settings scope, then reopen System Settings to see the entry</string>
     <string name="set_hook_recommended_app">Suggested app: %1$s</string>
 
     <!-- Section: about -->
@@ -95,15 +95,8 @@
     <string name="set_ui_size_desc">Enlarge or shrink all controls, spacing and fonts together. Changes apply immediately</string>
     <string name="set_font_size">Font size</string>
     <string name="set_font_size_desc">Adjusts text size only; controls keep their size, scaled proportionally on top of the system font size</string>
+    <string name="set_lyric_font_size">Lyric font size</string>
     <string name="set_restore_default_size">Reset size</string>
-
-    <!-- Theme: network probe -->
-    <string name="set_net_refresh_title">Network refresh rate</string>
-    <string name="set_net_refresh_desc">How often the Home badge checks the network (15 s by default). At the minimum it refreshes continuously, using more battery and data</string>
-    <string name="set_refresh_interval">Refresh interval</string>
-    <string name="set_net_timeout_title">Network latency timeout</string>
-    <string name="set_net_timeout_desc">Timeout for a single latency probe. Larger values avoid false offline results; smaller ones return results sooner</string>
-    <string name="set_probe_timeout">Probe timeout</string>
 
     <!-- Quality -->
     <string name="set_quality_playback_title">Playback quality</string>
@@ -114,6 +107,7 @@
     <string name="set_src_netease_music">NetEase Cloud Music</string>
     <string name="set_src_kugou">Kugou Music</string>
     <string name="set_src_kugou_music">Kugou Music</string>
+    <string name="set_src_qq">QQ Music</string>
     <string name="set_src_bilibili">Bilibili</string>
     <string name="set_q_standard">Standard</string>
     <string name="set_q_higher">Higher</string>
@@ -135,7 +129,7 @@
     <string name="set_auto_next_title">Auto-play next</string>
     <string name="set_auto_next_desc">When off, playback pauses on the last track of the list</string>
     <string name="set_auto_source_title">Auto-find source</string>
-    <string name="set_auto_source_desc">If the current source cannot play a song, searches NetEase Cloud Music → Kugou Music → Bilibili in order for the same track (matched by title, artist and duration)</string>
+    <string name="set_auto_source_desc">If the current source cannot play a song, searches NetEase Cloud Music → Kugou Music → Bilibili → QQ Music → Kuwo Music in order for the same track (matched by title, artist and duration)</string>
 
     <!-- Long-track confirmation -->
     <string name="set_pb_longwarn_title">Long-track confirmation</string>
@@ -146,8 +140,10 @@
 
     <!-- Cross-source follow -->
     <string name="set_follow_title">Cross-source follow</string>
-    <string name="set_follow_desc">Whether cover, artist and lyrics follow another source during playback</string>
-    <string name="set_follow_note">Once you pick a source, the cover, artist and lyrics on the player and mini player prefer that source (matched by title, artist and duration; falls back to the current source if unavailable). With Off selected, the cover and artist come from the current source, while lyrics missing from it (such as Bilibili) are still fetched from NetEase / Kugou.</string>
+    <string name="set_follow_desc">Whether cover and artist follow another source during playback</string>
+    <string name="set_follow_note">Once you pick a source, the cover and artist on the player and mini player prefer that source (matched by title, artist and duration; falls back to the current source if unavailable). With Auto selected, NetEase Cloud Music → Kugou Music → Bilibili → QQ Music are tried in order; the first source that can show a cover is used, and if none can, the current source is kept. Lyrics are controlled separately by “Auto find lyrics” below.</string>
+    <string name="set_lyric_find_title">Auto find lyrics</string>
+    <string name="set_lyric_find_desc">With Auto selected, tries the current source → QQ Music → NetEase Cloud Music → Kugou Music → Bilibili → YouTube; you can also pick a preferred platform. Bilibili uses video CC subtitles (requires sign-in and a video with subtitles) and YouTube uses YouTube Music lyrics; if none is found, it keeps falling back.</string>
     <string name="set_follow_off">Off</string>
 
     <!-- Sound effects -->
@@ -159,7 +155,7 @@
 
     <!-- Lyrics -->
     <string name="set_lyric_style_title">Lyric style</string>
-    <string name="set_lyric_style_desc">Applies immediately; you can also change it from the menu in the top-right of the player</string>
+    <string name="set_lyric_style_desc">Font size is continuously adjustable. Changes apply immediately and can also be made from the player menu or the Lyrics button</string>
     <string name="set_lyric_wave">Wave</string>
     <string name="set_lyric_glow">Glow</string>
     <string name="set_restore_default">Reset to default</string>
@@ -205,23 +201,36 @@
     <string name="set_about_app">App</string>
     <string name="set_about_package">Package name</string>
     <string name="set_about_sources_label">Data sources</string>
-    <string name="set_about_sources">NetEase Cloud Music · Kugou Music · Bilibili</string>
+    <string name="set_about_sources">NetEase Cloud Music · Kugou Music · Bilibili · QQ Music · Kuwo Music · YouTube</string>
     <string name="set_about_stack">Tech stack</string>
     <string name="set_about_license">Open source licenses</string>
     <string name="set_about_license_value">Based on the reference project NeriPlayer (GPLv3); the original copyright notice is retained</string>
 
     <!-- About: website link and what changed (popped once per visit) -->
-    <string name="set_about_site">YZLiYin website</string>
+    <string name="set_about_site">CloudMusic website</string>
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Playback: added “long-track confirmation” — very long tracks ask for confirmation first, then one arithmetic problem\n2. Storage: added a storage file manager so music can be cached into a folder you choose\n3. Storage: added a custom cache limit with KB / MB / GB / TB\n4. Library: long-press a track in Recent to download it\n5. About: added the YZLiYin website link</string>
+    <string name="set_changelog_body">1. QQ Music / YouTube accounts, search and library entries completed: YouTube added to Settings → Accounts, QQ Music and YouTube tabs added to Library\n2. QQ Music added to the lyric-match platforms and “Replace audio”; cross-source follow now includes QQ Music and an Auto cycle (NetEase → Kugou → Bilibili → QQ Music)\n3. New “Auto find lyrics” below cross-source follow: Auto or a chosen platform (QQ Music / NetEase / Kugou / Bilibili / YouTube); Bilibili uses CC subtitles and YouTube uses YouTube Music lyrics\n4. Bilibili creator pages now show a red “LIVE” badge when live, “Offline” otherwise; moved right and styled as a button\n5. QQ Music search/streaming now uses the HyperOnlineVideo-style musicu endpoints, with cross-source fallback when anonymous streaming is restricted</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
 
-    <string name="set_ui_style_title">Interface style</string>
-    <string name="set_ui_style_desc">Overall component style; applies immediately</string>
-    <string name="set_ui_style_google">Google UI</string>
-    <string name="set_ui_style_neri">Neri UI</string>
+    <!-- Storage & cache: runtime logs -->
+    <string name="log_title">Runtime logs</string>
+    <string name="log_desc">Records runtime and crash details. Export creates a ZIP you can share to QQ or WeChat</string>
+    <string name="log_export">Export logs (ZIP)</string>
+    <string name="log_exporting">Packing…</string>
+    <string name="log_export_failed">Could not export logs</string>
+    <string name="log_share_title">Share logs</string>
+
+    <!-- Bottom navigation cleanup -->
+    <string name="set_nav_clean_title">Declutter bottom bar</string>
+    <string name="set_nav_clean_desc">Hide less-used bottom tabs and keep the bar tidy. Changes apply immediately.</string>
+    <string name="set_nav_hide_home">Hide Home</string>
+    <string name="set_nav_hide_home_desc">Do not show Home in the bottom navigation</string>
+    <string name="set_nav_hide_search">Hide Search</string>
+    <string name="set_nav_hide_search_desc">Do not show Search in the bottom navigation</string>
+    <string name="set_nav_hide_dynamic">Hide Feed</string>
+    <string name="set_nav_hide_dynamic_desc">Do not show Feed in the bottom navigation</string>
 </resources>

@@ -7,6 +7,8 @@
 -->
 <resources>
     <string name="src_netease">网易云音乐</string>
+    <string name="src_qq">QQ 音乐</string>
+    <string name="src_kuwo">酷我音乐</string>
     <string name="src_kugou">酷狗音乐</string>
     <string name="src_bilibili">哔哩哔哩</string>
     <string name="src_youtube">YouTube</string>

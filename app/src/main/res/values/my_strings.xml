@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_shortcut_favorites">收藏</string>
+    <string name="my_shortcut_cloud">我的云盘</string>
+    <string name="my_shortcut_mv">收藏的 MV</string>
+    <string name="my_favorites_title">收藏</string>
+    <string name="my_favorites_empty">登录后同步各平台的收藏</string>
+    <string name="my_favorites_login">去设置登录</string>
+    <string name="my_cloud_title">我的云盘</string>
+    <string name="my_cloud_login_needed">请先登录酷狗概念版</string>
+    <string name="my_cloud_count">%1$d 首歌曲</string>
+    <string name="my_cloud_capacity">%1$s / %2$s</string>
+    <string name="my_cloud_remaining">剩余 %1$s</string>
+    <string name="my_cloud_empty">云盘里还没有歌曲</string>
+    <string name="my_cloud_empty_hint">在酷狗概念版 App 上传音乐到云盘后即可在这里播放</string>
+    <string name="my_cloud_load_fail">云盘加载失败</string>
+    <string name="my_cloud_load_more">加载更多</string>
+    <string name="my_cloud_no_more">已加载全部</string>
+    <string name="my_mv_title">收藏的 MV</string>
+    <string name="my_mv_empty">还没有收藏的 MV</string>
+    <string name="my_mv_empty_hint">在视频播放页点红心即可收藏</string>
+    <string name="my_mv_favorite">收藏 MV</string>
+    <string name="my_mv_unfavorite">取消收藏 MV</string>
+    <string name="my_mv_favorited">已收藏 MV</string>
+    <string name="my_mv_unfavorited">已取消收藏</string>
+    <string name="my_mv_remove">移除</string>
+    <string name="my_mv_untitled">B 站视频</string>
+</resources>

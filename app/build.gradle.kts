@@ -6,18 +6,18 @@ plugins {
 }
 
 android {
-    namespace = "top.aryun.yzliyin"
+    namespace = "top.aryun.cloudmusic"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "top.aryun.yzliyin"
+        applicationId = "top.aryun.cloudmusic"
         minSdk = 26
         targetSdk = 35
-        // versionCode 由 versionName 去点编码：2.1.01022 → 2101022，
+        // versionCode 由 versionName 去点编码：2.7.0 → 2700000，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 2101022
-        versionName = "2.1.01022beta"
+        versionCode = 2700000
+        versionName = "2.7.0"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -84,7 +84,7 @@ android {
 }
 
 dependencies {
-    // Xposed 拓展（assets/xposed_init → top.aryun.yzliyin.xposed.HookEntry）。
+    // Xposed 拓展（assets/xposed_init → top.aryun.cloudmusic.xposed.HookEntry）。
     // 只在编译期用得到：运行时由 LSPosed 注入 API，打成 implementation 会和框架里的
     // 同名类打架，所以走 compileOnly —— 不会进 APK、也不会被 R8 碰到
     compileOnly("de.robv.android.xposed:api:82")

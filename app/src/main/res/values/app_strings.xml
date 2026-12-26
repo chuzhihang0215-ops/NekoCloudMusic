@@ -32,4 +32,5 @@
     <string name="app_durmath_wrong">答案不对，再算一次</string>
     <string name="app_durmath_ok">开始播放</string>
     <string name="app_durmath_cancel">取消播放</string>
+    <string name="app_tab_dynamics">动态</string>
 </resources>

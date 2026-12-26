@@ -37,6 +37,7 @@
 
     <!-- 顶栏图标描述 -->
     <string name="pl_comment">评论</string>
+    <string name="pl_comment_unavailable">暂未找到这首歌的评论</string>
     <string name="pl_more">更多</string>
 
     <!-- B 站投稿：打开方式 -->
@@ -67,6 +68,7 @@
     <string name="pl_quality">音质</string>
     <string name="pl_speed">倍速</string>
     <string name="pl_lyric_style">歌词样式</string>
+    <string name="pl_lyric_style_short">词</string>
 
     <!-- 音质档位（label 存资源 id，选中与否按 id 比对） -->
     <string name="pl_q_standard">标准</string>
@@ -116,6 +118,11 @@
 
     <!-- 歌词样式弹窗 -->
     <string name="pl_font_size">字体大小</string>
+    <string name="pl_lyric_font_size">歌词字号</string>
+    <string name="pl_lyric_alignment">对齐方式</string>
+    <string name="pl_lyric_align_left">左对齐</string>
+    <string name="pl_lyric_align_center">居中</string>
+    <string name="pl_lyric_align_right">右对齐</string>
     <string name="pl_wave_amount">弯曲程度</string>
     <string name="pl_glow_amount">光亮程度</string>
     <string name="pl_restore_default">恢复默认</string>
@@ -137,6 +144,7 @@
     <string name="pl_match_platforms">匹配平台</string>
     <string name="pl_match_source_netease">网易云</string>
     <string name="pl_match_source_kugou">酷狗</string>
+    <string name="pl_match_source_qq">QQ 音乐</string>
     <string name="pl_match_search">搜索</string>
     <string name="pl_match_hint">先按关键字搜出候选，再从中挑一条对的；选中即替换当前歌词，之后仍可在「编辑歌词」里改。</string>
     <string name="pl_match_loading">正在按所选平台逐个匹配歌词…</string>

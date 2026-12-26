@@ -6,7 +6,7 @@
     <!-- 顶栏标题与返回 -->
     <string name="lgn_title_captcha">認証コードでログイン</string>
     <string name="lgn_title_netease">NetEase Music ログイン</string>
-    <string name="lgn_title_kugou">Kugou Music ログイン</string>
+    <string name="lgn_title_kugou">Kugou コンセプト版ログイン</string>
     <string name="lgn_title_bili">bilibili ログイン</string>
     <string name="lgn_title_youtube">YouTube ログイン</string>
     <string name="lgn_title_qr">QRコードでログイン</string>
@@ -55,9 +55,9 @@
     <string name="lgn_qr_scanned">読み取りました。スマホでログインを確認してください</string>
     <string name="lgn_qr_cookie_incomplete">ログインは確認できましたが、Cookie が完全ではありません。もう一度お試しください</string>
     <string name="lgn_qr_expired">QR コードの有効期限が切れました。更新してください</string>
-    <string name="lgn_qr_kugou_title">Kugou Music アプリで QR コードを読み取ってください</string>
-    <string name="lgn_qr_kugou_subtitle">ログインすると「お気に入り」とプレイリストを同期できます</string>
-    <string name="lgn_qr_kugou_waiting">Kugou Music アプリを開いて QR コードを読み取ってください</string>
+    <string name="lgn_qr_kugou_title">Kugou コンセプト版アプリで QR コードを読み取ってください</string>
+    <string name="lgn_qr_kugou_subtitle">ログインするとコンセプト会員を受け取り、「お気に入り」を同期できます</string>
+    <string name="lgn_qr_kugou_waiting">Kugou コンセプト版アプリを開いて QR コードを読み取ってください</string>
     <string name="lgn_qr_kugou_scanned">読み取りました。スマホでログインを確認してください</string>
     <string name="lgn_qr_bili_title">bilibili アプリで QR コードを読み取ってください</string>
     <string name="lgn_qr_bili_subtitle">ログインするとお気に入りフォルダと「お気に入り」を同期できます</string>
@@ -74,6 +74,8 @@
     <string name="lib_tab_netease">NetEase Music</string>
     <string name="lib_tab_kugou">Kugou Music</string>
     <string name="lib_tab_bili">bilibili</string>
+    <string name="lib_tab_qq">QQ ミュージック</string>
+    <string name="lib_tab_youtube">YouTube</string>
 
     <!-- 最近播放 / 本地 -->
     <string name="lib_recent_empty">まだ再生履歴がありません。ホームや検索から聴いてみましょう</string>
@@ -114,12 +116,12 @@
     <string name="lib_netease_tip_offline">ネットワークに接続できず、ローカルのプレイリストキャッシュもありません</string>
     <string name="lib_netease_tip_fallback">あなたのプレイリストを取得できなかったため、おすすめを表示しています</string>
     <string name="lib_netease_tip_login">NetEase Music アカウントにログインするとプレイリストを同期できます</string>
-    <string name="lib_netease_empty_in">まだプレイリストがありません</string>
-    <string name="lib_netease_empty_out">ログインしてプレイリストを同期</string>
+    <string name="lib_netease_empty_in">まだ「お気に入り」がありません</string>
+    <string name="lib_netease_empty_out">ログインして NetEase Cloud のプレイリストを見る</string>
     <string name="lib_recommended">おすすめプレイリスト</string>
     <string name="lib_my_playlists">マイプレイリスト</string>
-    <string name="lib_kugou_empty">Kugou Music アカウントにログインすると「お気に入り」とプレイリストを同期できます</string>
-    <string name="lib_bili_empty">bilibili アカウントにログインするとお気に入りフォルダを同期できます</string>
+    <string name="lib_kugou_empty">Kugou コンセプト版にログインしてプレイリストを見る</string>
+    <string name="lib_bili_empty">bilibili にログインして一緒に乾杯</string>
     <string name="lib_bili_folders">お気に入りフォルダ</string>
     <string name="lib_bili_created">作成したお気に入りフォルダ</string>
     <string name="lib_bili_subscribed">購読したお気に入りフォルダ</string>
@@ -128,16 +130,19 @@
     <!-- ===================== Mine.kt（账号卡片） ===================== -->
 
     <string name="min_netease_title">NetEase Music</string>
-    <string name="min_kugou_title">Kugou Music</string>
+    <string name="min_kugou_title">Kugou コンセプト版</string>
     <string name="min_bili_title">bilibili</string>
     <string name="min_logged_in">ログイン済み</string>
     <string name="min_netease_status_vip">%1$s · 黒膠VIP</string>
     <string name="min_netease_status">%1$s · NetEase Music アカウント</string>
     <string name="min_netease_offline">未ログイン（ログインするとプレイリストの同期や会員曲の再生ができます）</string>
-    <string name="min_kugou_status">%1$s · Kugou Music アカウント</string>
-    <string name="min_kugou_offline">未ログイン（ログインすると「お気に入り」とプレイリストを同期できます）</string>
+    <string name="min_kugou_status">%1$s · Kugou コンセプト版アカウント</string>
+    <string name="min_kugou_offline">未ログイン（Kugou コンセプト版にログインすると会員を受け取り、「お気に入り」を同期できます）</string>
     <string name="min_bili_status">%1$s · 再生した動画の音声トラック</string>
     <string name="min_bili_offline">未ログイン（ログインするとお気に入りフォルダと「お気に入り」を同期できます）</string>
+    <string name="min_youtube_offline">未ログイン（ログインすると YouTube Music のプレイリスト同期とアカウント画質が使えます）</string>
+    <string name="min_qq_offline">未ログイン（ログインすると QQ ミュージックのプレイリスト同期とアカウント画質が使えます）</string>
+    <string name="min_kuwo_offline">未ログイン（ログインすると酷我ミュージックのプレイリスト同期とアカウント画質が使えます）</string>
     <string name="min_switch_account">アカウント切替</string>
     <string name="min_sign_out">ログアウト</string>
     <string name="min_web_login">ウェブログイン</string>
@@ -147,4 +152,49 @@
     <string name="min_kugou_likes_missing">Kugou Music アカウントに「お気に入り」プレイリストが見つかりません</string>
     <string name="min_no_folder">利用できるお気に入りフォルダが見つかりません</string>
     <string name="min_song_count">%1$s 曲</string>
+    <string name="lgn_tab_phone">電話番号ログイン</string>
+    <string name="lgn_tab_web">ウェブログイン</string>
+    <string name="lgn_kugou_phone_title">Kugou コンセプト版 電話番号ログイン</string>
+    <string name="lgn_kugou_phone_note">認証コードは Kugou コンセプト版から送信されます。アカウントがない場合は Kugou コンセプト版アプリで登録してください。</string>
+    <string name="lgn_bili_web_hint">下のページで Bilibili のログインを完了してください。QR が使えない場合はページで電話番号ログインを選択できます</string>
+    <string name="lgn_qq_web_hint">下のページで QQ ミュージックにログインしてください。QQ のログイン Cookie を検出すると自動保存します</string>
+    <string name="lgn_kuwo_web_hint">下のページで酷我ミュージックにログインしてください。アカウント Cookie を検出すると自動保存します</string>
+    <string name="min_kugou_status_vip">%1$s · コンセプト VIP</string>
+    <string name="min_kugou_status_tvip">%1$s · 聴き放題 VIP（コンセプト版ではありません）</string>
+    <string name="min_kugou_vip_expiry">%1$s まで有効</string>
+    <string name="min_kugou_vip_no_expiry">有効期限不明</string>
+    <string name="min_login">ログイン</string>
+    <string name="kugou_vip_section_title">Kugou コンセプト版会員</string>
+    <string name="kugou_vip_section_desc">毎日の聴き放題会員を受け取り、可能ならコンセプト VIP へアップグレードします</string>
+    <string name="kugou_vip_auto_claim_title">毎日の会員を自動受け取り</string>
+    <string name="kugou_vip_auto_claim_desc">アプリを開くか再生を始めたときに受け取ります（1 日 1 回）</string>
+    <string name="kugou_vip_claim_now">今すぐ会員を受け取る</string>
+    <string name="kugou_vip_claiming">受け取り中…</string>
+    <string name="kugou_vip_status_active">%1$s · %2$s まで</string>
+    <string name="kugou_vip_status_inactive">コンセプト会員ではありません</string>
+    <string name="kugou_vip_current_label">現在の状態：%1$s</string>
+    <string name="kugou_vip_label_concept">コンセプト VIP</string>
+    <string name="kugou_vip_label_tvip">聴き放題 VIP</string>
+    <string name="kugou_vip_label_generic">VIP</string>
+    <string name="kugou_vip_need_login">先にアカウントで Kugou コンセプト版にログインしてください</string>
+    <string name="kugou_vip_claim_failed">受け取りに失敗しました。後でもう一度お試しください</string>
+    <string name="kugou_vip_claim_upgraded">受け取り、コンセプト VIP にアップグレードしました</string>
+    <string name="kugou_vip_claim_no_upgrade">会員は受け取りましたが、アップグレードは失敗しました</string>
+    <string name="kugou_vip_upgrade_done">コンセプト VIP にアップグレードしました</string>
+    <string name="kugou_vip_already_tvip">今日の聴き放題 VIP は受け取り済みです</string>
+    <string name="kugou_vip_already_claimed">今日の会員は受け取り済みです</string>
+    <string name="kugou_vip_claim_error">受け取り失敗：%1$s</string>
+    <string name="kugou_vip_last_success">前回の受け取り：%1$s 成功</string>
+    <string name="kugou_vip_last_failed">前回の失敗：%1$s</string>
+    <string name="kugou_vip_retry_later">後で再試行してください</string>
+    <string name="kugou_vip_idle_logged_in">ログイン後は毎日 1 回自動で受け取ります</string>
+    <string name="lib_kugou_empty_in">プレイリストはまだありません</string>
+    <string name="lib_bili_empty_in">プレイリストやお気に入りはまだありません</string>
+    <string name="lib_qq_tip_login">QQ ミュージックにログインするとプレイリストを同期できます</string>
+    <string name="lib_qq_tip_offline">ネットワークに接続できず、QQ ミュージックのプレイリストがありません</string>
+    <string name="lib_qq_tip_fallback">QQ のプレイリストを取得できなかったため、おすすめを表示しています</string>
+    <string name="lib_qq_empty">ログインして QQ ミュージックのプレイリストを見る</string>
+    <string name="lib_qq_empty_in">QQ ミュージックのプレイリストはまだありません</string>
+    <string name="lib_youtube_empty">YouTube にログインしてプレイリストを見る</string>
+    <string name="lib_youtube_empty_in">YouTube Music のプレイリストはまだありません</string>
 </resources>

@@ -73,7 +73,7 @@
 
     <!-- Hook：Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">装好后到 LSPosed 模块列表勾选「音之理音」并添加系统设置作用域，重新打开系统设置即可看到入口</string>
+    <string name="set_hook_xposed_desc">装好后到 LSPosed 模块列表勾选「CloudMusic」并添加系统设置作用域，重新打开系统设置即可看到入口</string>
     <string name="set_hook_recommended_app">推荐应用：%1$s</string>
 
     <!-- 设置节：关于 -->
@@ -98,15 +98,8 @@
     <string name="set_ui_size_desc">整体放大 / 缩小控件与间距，字体跟着一起变；改完立即生效</string>
     <string name="set_font_size">字体大小</string>
     <string name="set_font_size_desc">只调文字大小，控件尺寸不变；在系统字号的基础上按比例缩放</string>
+    <string name="set_lyric_font_size">歌词字号</string>
     <string name="set_restore_default_size">恢复默认大小</string>
-
-    <!-- 主题：网络探测 -->
-    <string name="set_net_refresh_title">网络刷新速度</string>
-    <string name="set_net_refresh_desc">首页徽标多久探测一次网络，默认 15 秒；调到最小就是连续刷新，耗电流量也会涨</string>
-    <string name="set_refresh_interval">刷新间隔</string>
-    <string name="set_net_timeout_title">网络延迟大小</string>
-    <string name="set_net_timeout_desc">单次延迟探测的超时时间；调大更不容易误判为未连接，调小则更快出结果</string>
-    <string name="set_probe_timeout">探测超时</string>
 
     <!-- 音质 -->
     <string name="set_quality_playback_title">播放音质</string>
@@ -117,6 +110,7 @@
     <string name="set_src_netease_music">网易云音乐</string>
     <string name="set_src_kugou">酷狗</string>
     <string name="set_src_kugou_music">酷狗音乐</string>
+    <string name="set_src_qq">QQ 音乐</string>
     <string name="set_src_bilibili">哔哩哔哩</string>
     <string name="set_q_standard">标准</string>
     <string name="set_q_higher">较高</string>
@@ -138,7 +132,7 @@
     <string name="set_auto_next_title">自动连播</string>
     <string name="set_auto_next_desc">关闭后，当前列表播完将暂停在最后一首</string>
     <string name="set_auto_source_title">自动找音源</string>
-    <string name="set_auto_source_desc">当前源放不出来时，按 网易云 → 酷狗 → 哔哩哔哩 的顺序去别的源找同一首歌（按歌名、歌手、时长匹配）</string>
+    <string name="set_auto_source_desc">当前源放不出来时，按 网易云 → 酷狗 → 哔哩哔哩 → QQ 音乐 → 酷我音乐 的顺序去别的源找同一首歌（按歌名、歌手、时长匹配）</string>
 
     <!-- 长时长播放确认 -->
     <string name="set_pb_longwarn_title">长时长确认</string>
@@ -149,8 +143,10 @@
 
     <!-- 跨源跟随 -->
     <string name="set_follow_title">跨源跟随</string>
-    <string name="set_follow_desc">播放时的封面 / 歌手 / 歌词要不要跟着另一个源</string>
-    <string name="set_follow_note">选了某个源后，播放页与迷你条的封面、歌手、歌词优先取自该源（按歌名 + 歌手 + 时长匹配同一首，取不到再回落当前源）。选「关闭」时封面歌手用当前源的，歌词在本源取不到时（如 B 站）仍会自动去网易云 / 酷狗补上。</string>
+    <string name="set_follow_desc">播放时的封面 / 歌手要不要跟着另一个源</string>
+    <string name="set_follow_note">选了某个源后，播放页与迷你条的封面、歌手优先取自该源（按歌名 + 歌手 + 时长匹配同一首，取不到再回落当前源）。选「自动」时按 网易云 → 酷狗 → 哔哩哔哩 → QQ 音乐 依次尝试，哪一源能显示封面就用哪一源，全都取不到再回落当前源。歌词由下方「自动寻找歌词」单独控制。</string>
+    <string name="set_lyric_find_title">自动寻找歌词</string>
+    <string name="set_lyric_find_desc">选「自动」时按当前源 → QQ 音乐 → 网易云 → 酷狗 → 哔哩哔哩 → YouTube 的顺序找；也可指定优先平台。B站用视频 CC 字幕（需登录且视频有字幕），YouTube 用 YouTube Music 歌词，找不到会继续兜底。</string>
     <string name="set_follow_off">关闭</string>
 
     <!-- 音效 -->
@@ -162,7 +158,7 @@
 
     <!-- 歌词 -->
     <string name="set_lyric_style_title">歌词样式</string>
-    <string name="set_lyric_style_desc">调整后立即生效；播放页右上角的三个点菜单里也能改</string>
+    <string name="set_lyric_style_desc">字号可无级调节；调整后立即生效，播放页右上角菜单和歌词页「词」按钮里也能改</string>
     <string name="set_lyric_wave">弯曲程度</string>
     <string name="set_lyric_glow">光亮程度</string>
     <string name="set_restore_default">恢复默认</string>
@@ -208,24 +204,36 @@
     <string name="set_about_app">应用</string>
     <string name="set_about_package">包名</string>
     <string name="set_about_sources_label">数据源</string>
-    <string name="set_about_sources">网易云音乐 · 酷狗音乐 · 哔哩哔哩</string>
+    <string name="set_about_sources">网易云音乐 · 酷狗音乐 · 哔哩哔哩 · QQ 音乐 · 酷我音乐 · YouTube</string>
     <string name="set_about_stack">技术栈</string>
     <string name="set_about_license">开源许可</string>
     <string name="set_about_license_value">参考项目 NeriPlayer（GPLv3），保留原版权声明</string>
 
     <!-- 关于：官网外链与版本更新说明（每次进「关于」都弹一次） -->
-    <string name="set_about_site">音之理音网站</string>
+    <string name="set_about_site">CloudMusic网站</string>
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 播放：新增「长时长确认」，超长歌曲播放前先确认、再答对一道计算题\n2. 存储：新增「存储文件管理」，音乐缓存可以存到你选的文件夹\n3. 存储：新增「设置自定义缓存」上限，支持 KB / MB / GB / TB\n4. 曲库：「最近」里长按听过的歌曲即可下载\n5. 关于：新增「音之理音网站」外链</string>
+    <string name="set_changelog_body">1. QQ 音乐 / YouTube 账号、搜索与曲库入口补齐：设置→账号新增 YouTube，曲库新增 QQ 音乐与 YouTube 标签\n2. 歌词匹配平台与「更换音频」加入 QQ 音乐；跨源跟随加入 QQ 音乐和「自动」轮转（网易云→酷狗→哔哩哔哩→QQ 音乐）\n3. 跨源跟随下方新增「自动寻找歌词」：自动或指定 QQ 音乐 / 网易云 / 酷狗 / 哔哩哔哩 / YouTube；B站用 CC 字幕，YouTube 用 YouTube Music 歌词\n4. B站 UP 主页直播状态改为直播红色「正在直播」、未直播「暂未直播」，右移并做成按钮样式\n5. QQ 音乐搜索/取链参考 HyperOnlineVideo 使用的 musicu 接口，匿名取链受限时继续跨源兜底</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
 
-    <!-- 界面风格：原来「Google 界面」「Neri 界面」两个开关合并成一个单选 -->
-    <string name="set_ui_style_title">界面风格</string>
-    <string name="set_ui_style_desc">整体组件风格；切换后立即生效</string>
-    <string name="set_ui_style_google">Google UI</string>
-    <string name="set_ui_style_neri">Neri UI</string>
+    <!-- 存储与缓存：运行日志 -->
+    <string name="log_title">运行日志</string>
+    <string name="log_desc">记录运行与崩溃信息，导出后生成 ZIP，可分享到 QQ / 微信</string>
+    <string name="log_export">导出日志（ZIP）</string>
+    <string name="log_exporting">正在打包…</string>
+    <string name="log_export_failed">日志导出失败</string>
+    <string name="log_share_title">分享日志</string>
+
+    <!-- 底栏净化 -->
+    <string name="set_nav_clean_title">底栏净化</string>
+    <string name="set_nav_clean_desc">隐藏不常用的底部入口，让底栏更干净；改完立即生效</string>
+    <string name="set_nav_hide_home">隐藏首页</string>
+    <string name="set_nav_hide_home_desc">不在底部导航显示“首页”</string>
+    <string name="set_nav_hide_search">隐藏搜索</string>
+    <string name="set_nav_hide_search_desc">不在底部导航显示“搜索”</string>
+    <string name="set_nav_hide_dynamic">隐藏动态</string>
+    <string name="set_nav_hide_dynamic_desc">不在底部导航显示“动态”</string>
 </resources>

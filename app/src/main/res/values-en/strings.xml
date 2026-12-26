@@ -4,7 +4,7 @@
   falls back to Chinese rather than showing blank.
 -->
 <resources>
-    <string name="app_name">音之理音</string>
+    <string name="app_name">CloudMusic</string>
     <string name="tagline">Hearing is understanding</string>
 
     <string name="nav_home">Home</string>
