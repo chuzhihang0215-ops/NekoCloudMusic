@@ -249,17 +249,12 @@
 
     <!-- 情報：公式サイトのリンクと更新内容（入るたびに表示） -->
     <string name="set_about_site">YuefanBox ウェブサイト</string>
-    <string name="set_changelog_title">このバージョンの更新内容</string>
+    <string name="set_changelog_title">更新履歴</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. 起動アニメーション：付属のアニメ画像を拡大/浮遊/フェードで表示。背景色・透明度・時間をカスタマイズ可能、タップでスキップ
-2. アニメ設定から「更新設定」を削除。更新確認は「アプリについて」に残る
-3. ネットワーク設定を再構成：アニメ項目加速（直結/ミラー）、ルールリポジトリ加速（gh-proxy/ghfast/GitCode/直結）、画像加速（カバーとアバター、wsrv ミラー）
-4. ネットワーク設定にプロキシを追加：有効化、プロキシアドレス、テスト URL、保存してテスト。アプリ通信・WebView・プレイヤーに適用
-5. 再生ページでエピソードを長押しして複数選択ダウンロード。mp4 と HLS（最高ビットレート/AES-128）に対応。解析が必要な話は順番に処理
-6. 履歴に「アニメダウンロード」ページを追加：進捗、再試行、削除、完了分の消去、開く
-7. 更新ダイアログでミラープロキシまたは GitHub 直結を選択可能
-8. 3.2.0 を維持：Bangumi の中国向けミラー、ルール管理、自動ソース検索、クラッシュ修正</string>
+    <string name="set_changelog_body">v3.4.1-op
+- 小説表紙の補完とキャッシュ。
+- リポジトリの CHANGELOG.md から更新履歴を同期。</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>

@@ -112,6 +112,8 @@ fun NovelHomeScreen(nav: NavController) {
             if (searchMode) NovelApi.search(submitted) else NovelApi.recommend(catIndex + 1, page)
         }.onSuccess {
             books = it
+            loading = false
+            NovelApi.enrichCovers(it) { partial -> books = partial }
         }.onFailure {
             error = it.message ?: "加载失败，请重试"
         }

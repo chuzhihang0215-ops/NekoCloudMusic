@@ -86,6 +86,23 @@ object ExtPrefs {
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
     }
 
+    fun cachedBookCover(bookId: String): String {
+        return runCatching {
+            JSONObject(prefs.getString("cover_cache", "{}") ?: "{}").optString(bookId, "")
+        }.getOrDefault("")
+    }
+
+    fun cacheBookCover(bookId: String, cover: String) {
+        if (bookId.isBlank() || cover.isBlank()) return
+        synchronized(prefs) {
+            val obj = runCatching {
+                JSONObject(prefs.getString("cover_cache", "{}") ?: "{}")
+            }.getOrDefault(JSONObject())
+            obj.put(bookId, cover)
+            prefs.edit().putString("cover_cache", obj.toString()).apply()
+        }
+    }
+
     // ---------- 云逸账号与群聊 ----------
 
     var y11User: String

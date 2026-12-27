@@ -5,6 +5,9 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,8 +15,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import top.aryun.cloudmusic.core.AppGraph
-import top.aryun.cloudmusic.core.net.NetworkSettings
+import top.aryun.cloudmusic.core.ext.ExtPrefs
 
 /**
  * 小说书源客户端：书源站 `https://www.biquge365.net`（本机移动网络实测直连 HTTP 200）。
@@ -72,6 +74,7 @@ object NovelApi {
     @Volatile private var lastSearchMs = 0L
     private val searchCache = mutableMapOf<String, Pair<Long, List<NovelBook>>>()
     private val detailCache = mutableMapOf<String, Pair<Long, Pair<NovelBook, List<NovelChapter>>>>()
+    private val coverMem = ConcurrentHashMap<String, String>()
 
     data class NovelBook(
         val id: String,
@@ -261,6 +264,10 @@ object NovelApi {
                 .find(clean)?.groupValues?.get(1)?.let { stripTags(it).removePrefix("简介：").trim() }.orEmpty()
             val category = meta["novel:category"].orEmpty()
             val latest = meta["novel:latest_chapter_name"].orEmpty()
+            if (cover.isNotBlank()) {
+                coverMem[bookId] = cover
+                ExtPrefs.cacheBookCover(bookId, cover)
+            }
             val book = NovelBook(bookId, title, author, cover, intro, category, meta["novel:status"].orEmpty(), latest)
 
             val chapters = mutableListOf<NovelChapter>()
@@ -326,9 +333,61 @@ object NovelApi {
         )
     }
 
+    private fun cachedCover(bookId: String): String {
+        val m = coverMem[bookId]
+        if (!m.isNullOrBlank()) return m
+        val p = ExtPrefs.cachedBookCover(bookId)
+        if (p.isNotBlank()) coverMem[bookId] = p
+        return p
+    }
+
+    /** 补全单本书封面：优先读缓存，否则拉轻量书籍页取 og:image（不占搜索频率）。 */
+    suspend fun enrichCover(book: NovelBook): NovelBook = withContext(Dispatchers.IO) {
+        if (book.cover.isNotBlank()) return@withContext book
+        val cached = cachedCover(book.id)
+        if (cached.isNotBlank()) return@withContext book.copy(cover = cached)
+        runCatching {
+            val html = httpGet("$BASE/book/${book.id}/")
+            Regex("""<meta\b[^>]*>""", RegexOption.IGNORE_CASE).findAll(html).firstNotNullOfOrNull { m ->
+                val tag = m.value
+                val prop = attr(tag, "property") ?: attr(tag, "name")
+                val content = attr(tag, "content")
+                if (prop == "og:image" && !content.isNullOrBlank()) absUrl(decodeEntities(content)) else null
+            }
+        }.getOrNull().orEmpty().let { url ->
+            if (url.isNotBlank()) {
+                coverMem[book.id] = url
+                ExtPrefs.cacheBookCover(book.id, url)
+            }
+            book.copy(cover = url)
+        }
+    }
+
+    /** 后台并发分批补齐列表封面，边补边回调给界面刷新（带持久化缓存，二次打开秒显）。 */
+    suspend fun enrichCovers(initial: List<NovelBook>, onUpdate: (List<NovelBook>) -> Unit) {
+        if (initial.isEmpty()) return
+        val current = initial.toMutableList()
+        val pendingIndices = current.indices.filter { current[it].cover.isBlank() }
+        pendingIndices.chunked(5).forEach { batch ->
+            val enriched = coroutineScope {
+                batch.map { idx -> async { enrichCover(current[idx]) } }.map { it.await() }
+            }
+            batch.forEachIndexed { i, idx -> current[idx] = enriched[i] }
+            onUpdate(current.toList())
+        }
+    }
+
     private fun parseBookListFromHtml(rawHtml: String, preferGengxin: Boolean): List<NovelBook> {
         val html = withoutScripts(rawHtml)
         val coverByTitle = mutableMapOf<String, String>()
+        val coverById = mutableMapOf<String, String>()
+        Regex("""<a\b[^>]*href="([^"]*/book/(\d+)/[^"]*)"[^>]*>([\s\S]{0,600}?)</a>""", RegexOption.IGNORE_CASE)
+            .findAll(html).forEach { m ->
+                val bid = m.groupValues[2]
+                val src = Regex("""src="([^"]*files/article/image/[^"]*)""", RegexOption.IGNORE_CASE)
+                    .find(m.groupValues[3])?.groupValues?.get(1)
+                if (!src.isNullOrBlank()) coverById[bid] = absUrl(src)
+            }
         Regex("""<img\b[^>]*>""", RegexOption.IGNORE_CASE).findAll(html).forEach { m ->
             val tag = m.value
             val src = attr(tag, "src").orEmpty()
@@ -359,7 +418,7 @@ object NovelApi {
             if (!out.containsKey(id)) {
                 out[id] = NovelBook(
                     id = id, title = title, author = author,
-                    cover = coverByTitle[title].orEmpty(),
+                    cover = coverById[id] ?: coverByTitle[title] ?: cachedCover(id),
                     latestChapter = latest,
                 )
             }

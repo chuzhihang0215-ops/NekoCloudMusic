@@ -1,5 +1,7 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.material3.LinearProgressIndicator
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -2384,6 +2386,33 @@ private fun splitVersionTag(version: String): Pair<String, String?> {
 /** 版本更新内容弹窗：进「关于」就弹一次，让每次更新的内容都能被看到。 */
 @Composable
 private fun ChangelogDialog(onDismiss: () -> Unit) {
+    var remoteLog by remember { mutableStateOf<String?>(null) }
+    var loadingLog by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        remoteLog = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val urls = listOf(
+                "https://gh-proxy.com/https://raw.githubusercontent.com/chuzhihang0215-ops/ZakoBox/main/CHANGELOG.md",
+                "https://raw.githubusercontent.com/chuzhihang0215-ops/ZakoBox/main/CHANGELOG.md",
+            )
+            val client = okhttp3.OkHttpClient.Builder()
+                .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+            for (u in urls) {
+                val body = runCatching {
+                    client.newCall(okhttp3.Request.Builder().url(u).header("User-Agent", "ZakoBox").build())
+                        .execute().use { r ->
+                            if (r.isSuccessful) String(r.body?.bytes() ?: byteArrayOf(), Charsets.UTF_8) else null
+                        }
+                }.getOrNull()
+                if (!body.isNullOrBlank() && body.contains("ZakoBox")) {
+                    return@withContext formatChangelogMarkdown(body)
+                }
+            }
+            null
+        }
+        loadingLog = false
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.set_changelog_title)) },
@@ -2397,10 +2426,18 @@ private fun ChangelogDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (loadingLog && remoteLog == null) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                }
                 Text(
-                    stringResource(R.string.set_changelog_body),
+                    remoteLog ?: stringResource(R.string.set_changelog_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    "日志同步自仓库：chuzhihang0215-ops/ZakoBox / CHANGELOG.md",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
@@ -2408,6 +2445,13 @@ private fun ChangelogDialog(onDismiss: () -> Unit) {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.set_changelog_ok)) }
         },
     )
+}
+
+private fun formatChangelogMarkdown(md: String): String {
+    val cleaned = md.lineSequence()
+        .map { it.replace(Regex("""^#{1,6}\s*"""), "").replace("**", "") }
+        .joinToString("\n")
+    return cleaned.replace(Regex("""\n{3,}"""), "\n\n").trim()
 }
 
 /** 关于页外链卡片的目标地址：官方站点 / GitHub 主页 / B 站视频。 */

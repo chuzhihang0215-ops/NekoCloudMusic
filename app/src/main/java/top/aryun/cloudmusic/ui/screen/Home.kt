@@ -162,7 +162,13 @@ fun HomeScreen(nav: NavController) {
         novelRecLoading = true
         runCatching {
             NovelApi.recommend(category = (novelBatch % 8) + 1, page = (novelBatch / 8) % 3 + 1)
-        }.onSuccess { list -> if (list.isNotEmpty()) novelRec = list }
+        }.onSuccess { list ->
+            if (list.isNotEmpty()) {
+                novelRec = list
+                novelRecLoading = false
+                NovelApi.enrichCovers(list) { partial -> novelRec = partial }
+            }
+        }
         novelRecLoading = false
     }
 

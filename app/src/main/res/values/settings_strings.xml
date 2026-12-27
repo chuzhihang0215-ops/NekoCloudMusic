@@ -252,17 +252,18 @@
 
     <!-- 关于：官网外链与版本更新说明（每次进「关于」都弹一次） -->
     <string name="set_about_site">YuefanBox 网站</string>
-    <string name="set_changelog_title">本版本更新了什么</string>
+    <string name="set_changelog_title">更新日志</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">ZakoBox · 上游分支优化版\n\n1. 启动动画：使用附带动漫图做缩放/浮动/淡出，可自定义背景色、透明度和时长，点击可跳过
-2. 番剧设置移除「更新设置」；更新检查仍在「关于」
-3. 网络设置重做：番剧条目加速（直连/镜像）、规则仓库加速（gh-proxy/ghfast/GitCode/直连）、图片加速（封面与头像，wsrv 镜像）
-4. 网络设置新增代理：启用代理、代理地址、测试地址、保存并测试；对 App 网络、WebView 和播放器生效
-5. 播放页长按剧集可多选下载；支持 mp4 与 HLS（最高码率和 AES-128）；需要解析的剧集排队解析
-6. 历史新增「番剧下载」页：进度、重试、删除、清除已完成、打开
-7. 新版本更新弹窗可选镜像代理或直连 GitHub 下载
-8. 保留 3.2.0：Bangumi 国内镜像、规则管理、自动找源、闪退修复</string>
+    <string name="set_changelog_body">v3.4.1-op（当前版本）
+1. 小说封面补全：搜索与推荐书目自动补齐真实封面并本地缓存，二次打开秒显。
+2. 更新日志改为实时读取本仓库 CHANGELOG.md（离线时显示本地备份）。
+
+v3.4.0-op
+1. 更名 ZakoBox，包名改为 com.chuzhihang.change，换新猫耳图标与开屏启动图。
+2. 仓库与更新接口迁至 chuzhihang0215-ops/ZakoBox。
+3. 小说底栏上线（搜书/阅读/书架/进度记忆）；首页新增番剧推荐与小说推荐。
+4. 新增远程公告、用户反馈、聊天室（每个公网 IP 限建 1 群）；悬浮球加时间表；液态玻璃底栏去掉独立搜索球。</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
