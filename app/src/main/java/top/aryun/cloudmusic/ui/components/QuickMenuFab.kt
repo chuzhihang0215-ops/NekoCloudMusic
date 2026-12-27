@@ -74,6 +74,8 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.roundToInt
 
 private data class QuickFabAction(
@@ -325,13 +327,9 @@ fun QuickMenuFab(
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = { expanded = !expanded })
                 },
-            shape = when {
-                isMiuix -> RoundedCornerShape(20.dp)
-                AppTheme.isLiquidGlass -> RoundedCornerShape(22.dp)
-                else -> CircleShape
-            },
+            shape = if (AppTheme.isLiquidGlass) CircleShape else if (isMiuix) RoundedCornerShape(20.dp) else CircleShape,
             color = if (AppTheme.isLiquidGlass) {
-                if (AppTheme.isDark()) Color(0xCC2C2E35) else Color(0xE8FFFFFF)
+                if (AppTheme.isDark()) Color(0x59201F26) else Color(0x4DFFFFFF)
             } else MaterialTheme.colorScheme.primary,
             contentColor = if (AppTheme.isLiquidGlass) {
                 MaterialTheme.colorScheme.primary

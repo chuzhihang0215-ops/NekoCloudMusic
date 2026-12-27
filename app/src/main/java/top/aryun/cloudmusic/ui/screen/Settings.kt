@@ -124,6 +124,7 @@ import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush
+import top.aryun.cloudmusic.ui.theme.liquidGlassCardBrush
 import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.util.applyScreenOrientation
@@ -357,14 +358,25 @@ internal fun SettingsGroupCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 28.dp else 22.dp),
-        color = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) {
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (AppTheme.isLiquidGlass) {
+                    Modifier.background(
+                        liquidGlassCardBrush(AppTheme.isDark()),
+                        RoundedCornerShape(26.dp),
+                    )
+                } else Modifier
+            ),
+        shape = RoundedCornerShape(if (AppTheme.isLiquidGlass) 26.dp else if (AppTheme.isMiuix) 28.dp else 22.dp),
+        color = if (AppTheme.isLiquidGlass) {
+            Color.Transparent
+        } else if (AppTheme.isMiuix) {
             MaterialTheme.colorScheme.surface
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
         },
-        shadowElevation = if (AppTheme.isMiuix) 0.5.dp else 0.dp,
+        shadowElevation = if (AppTheme.isLiquidGlass) 5.dp else if (AppTheme.isMiuix) 0.5.dp else 0.dp,
         border = if (AppTheme.isLiquidGlass) {
             BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark()))
         } else null,
@@ -379,12 +391,12 @@ private fun GroupTitle(text: String) {
     Text(
         text,
         Modifier.padding(
-            start = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 26.dp else 22.dp,
-            top = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 14.dp else 10.dp,
+            start = if (AppTheme.isLiquidGlass) 24.dp else if (AppTheme.isMiuix) 26.dp else 22.dp,
+            top = if (AppTheme.isLiquidGlass) 18.dp else if (AppTheme.isMiuix) 14.dp else 10.dp,
             end = 16.dp,
-            bottom = 6.dp,
+            bottom = if (AppTheme.isLiquidGlass) 7.dp else 6.dp,
         ),
-        style = MaterialTheme.typography.titleSmall,
+        style = if (AppTheme.isLiquidGlass) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
         color = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
     )
 }
@@ -413,7 +425,7 @@ internal fun SectionIntro(title: String, desc: String? = null) {
 @Composable
 internal fun GroupDivider() {
     HorizontalDivider(
-        Modifier.padding(start = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 24.dp else 74.dp, end = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 24.dp else 16.dp),
+        Modifier.padding(start = if (AppTheme.isLiquidGlass) 58.dp else if (AppTheme.isMiuix) 24.dp else 74.dp, end = if (AppTheme.isLiquidGlass) 18.dp else if (AppTheme.isMiuix) 24.dp else 16.dp),
         thickness = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 0.5.dp else 1.dp,
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 0.9f else 0.5f),
     )
@@ -435,13 +447,28 @@ private fun SettingsNavRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 70.dp else 76.dp)
+            .heightIn(min = if (AppTheme.isLiquidGlass) 56.dp else if (AppTheme.isMiuix) 70.dp else 76.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = if (AppTheme.isLiquidGlass) 16.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (AppTheme.isLiquidGlass) 12.dp else 14.dp),
     ) {
-        if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) {
+        if (AppTheme.isLiquidGlass) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(miuixIconTileColors[section.ordinal % miuixIconTileColors.size]),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    section.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(17.dp),
+                    tint = Color.White,
+                )
+            }
+        } else if (AppTheme.isMiuix) {
             Box(
                 Modifier
                     .size(36.dp)
@@ -473,10 +500,10 @@ private fun SettingsNavRow(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Text(stringResource(section.title), style = MaterialTheme.typography.bodyLarge, color = textColor)
+            Text(stringResource(section.title), style = if (AppTheme.isLiquidGlass) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = textColor)
             Text(
                 stringResource(section.desc),
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (AppTheme.isLiquidGlass) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2487,7 +2514,7 @@ internal fun SwitchRow(
         Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 18.dp, vertical = if ((AppTheme.isMiuix || AppTheme.isLiquidGlass)) 10.dp else 6.dp),
+            .padding(horizontal = 18.dp, vertical = if (AppTheme.isLiquidGlass) 7.dp else if (AppTheme.isMiuix) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

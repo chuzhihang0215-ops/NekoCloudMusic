@@ -145,3 +145,16 @@ fun liquidGlassBorderBrush(dark: Boolean): Brush =
 
 @Composable
 fun liquidGlassBorderBrushNow(): Brush = liquidGlassBorderBrush(AppTheme.isDark())
+
+
+/** 液态玻璃卡片表层高光渐变：比普通半透明白更清透，底层极光色能透上来。 */
+fun liquidGlassCardBrush(dark: Boolean): Brush =
+    if (dark) {
+        Brush.verticalGradient(
+            listOf(Color(0x7A2A2D36), Color(0x4D23262F)),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(Color(0xB8FFFFFF), Color(0x7AFFFFFF)),
+        )
+    }

@@ -16,8 +16,8 @@ android {
         // versionCode 由 versionName 去点编码：3.3.0 → 3300000，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 3300002
-        versionName = "3.3.0-glass"
+        versionCode = 3300003
+        versionName = "3.3.0-liquidglass2"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -97,6 +97,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // AndroidX

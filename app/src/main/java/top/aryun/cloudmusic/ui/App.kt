@@ -82,6 +82,7 @@ import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.LaunchSplashScreen
 import top.aryun.cloudmusic.ui.components.MiniPlayer
 import top.aryun.cloudmusic.ui.components.LiquidGlassBottomBar
+import top.aryun.cloudmusic.ui.components.liquidGlassHazeStyle
 import top.aryun.cloudmusic.ui.components.MiuixBottomBar
 import top.aryun.cloudmusic.ui.components.QuickMenuFab
 import top.aryun.cloudmusic.ui.components.StyleNavItem
@@ -118,6 +119,9 @@ import top.aryun.cloudmusic.ui.screen.SourceLoginScreen
 import top.aryun.cloudmusic.ui.screen.joinListenTogetherFromInvite
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.liquidGlassBackdropBrush
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import kotlin.math.roundToInt
 
 object Routes {
@@ -236,6 +240,7 @@ fun App() {
     val nav: NavHostController = rememberNavController()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val glassHazeState = remember { HazeState() }
 
     // 冷启动恢复上次播放的队列与进度（暂停态，点播放才继续）
     LaunchedEffect(Unit) { PlayerController.restoreLastSession(context) }
@@ -459,7 +464,8 @@ fun App() {
             startDestination = startDestination,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = navStartPadDp.dp, end = navEndPadDp.dp),
+                .padding(start = navStartPadDp.dp, end = navEndPadDp.dp)
+                .then(if (AppTheme.isLiquidGlass) Modifier.hazeSource(glassHazeState) else Modifier),
             enterTransition = {
                 if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
                     fadeIn(tween(180))
@@ -681,11 +687,16 @@ fun App() {
                             .fillMaxWidth()
                             .then(if (showBar) Modifier else Modifier.navigationBarsPadding())
                             .then(
-                                if (AppTheme.isMiuix || AppTheme.isLiquidGlass) {
-                                    Modifier
+                                when {
+                                    AppTheme.isLiquidGlass -> Modifier
+                                        .padding(start = 14.dp, end = 14.dp, bottom = if (showBar && !isWide) 4.dp else 10.dp)
+                                        .clip(RoundedCornerShape(28.dp))
+                                        .hazeEffect(state = glassHazeState, style = liquidGlassHazeStyle())
+                                    AppTheme.isMiuix -> Modifier
                                         .padding(start = 12.dp, end = 12.dp, bottom = if (showBar && !isWide) 2.dp else 8.dp)
-                                        .clip(RoundedCornerShape(if (AppTheme.isLiquidGlass) 26.dp else 20.dp))
-                                } else Modifier
+                                        .clip(RoundedCornerShape(20.dp))
+                                    else -> Modifier
+                                }
                             ),
                     )
                 }
@@ -713,6 +724,7 @@ fun App() {
                             items = visibleTopTabs.map { StyleNavItem(it.route, it.label, it.icon) },
                             selectedRoute = route,
                             onSelect = onSelectTab,
+                            hazeState = glassHazeState,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .navigationBarsPadding()
@@ -745,6 +757,7 @@ fun App() {
                 nav = nav,
                 currentRoute = route,
                 bottomBarHeightPx = bottomContainerHeightPx,
+                hazeState = if (AppTheme.isLiquidGlass) glassHazeState else null,
                 modifier = Modifier.padding(start = if (railVisible) RAIL_WIDTH_DP.dp else 0.dp),
             )
         }

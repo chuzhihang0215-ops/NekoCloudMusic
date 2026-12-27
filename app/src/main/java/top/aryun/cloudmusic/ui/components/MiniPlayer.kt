@@ -1,5 +1,7 @@
 package top.aryun.cloudmusic.ui.components
 
+import top.aryun.cloudmusic.ui.theme.AppTheme
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,8 +55,13 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clickable { nav.navigate(Routes.PLAYER) },
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 2.dp,
+        color = if (AppTheme.isLiquidGlass) {
+            if (AppTheme.isDark()) androidx.compose.ui.graphics.Color(0x59201F26) else androidx.compose.ui.graphics.Color(0x52FFFFFF)
+        } else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (AppTheme.isLiquidGlass) {
+            androidx.compose.foundation.BorderStroke(1.dp, top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush(AppTheme.isDark()))
+        } else null,
+        shadowElevation = if (AppTheme.isLiquidGlass) 4.dp else 2.dp,
         tonalElevation = 2.dp,
     ) {
         Column(Modifier.fillMaxWidth()) {
