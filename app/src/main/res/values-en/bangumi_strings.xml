@@ -128,8 +128,8 @@
     <string name="bangumi_settings_columns_desc">2 or 3 columns</string>
     <string name="bangumi_settings_mirror">Use Bangumi mirror</string>
     <string name="bangumi_settings_mirror_desc">Prefer mirror endpoints (future)</string>
-    <string name="bangumi_settings_rules_url">Rules URL</string>
-    <string name="bangumi_settings_rules_url_hint">Enter a KazumiRules raw URL</string>
+    <string name="bangumi_settings_rules_url">Custom rule source (blank = network acceleration)</string>
+    <string name="bangumi_settings_rules_url_hint">Leave blank to use Network settings → Rule repo acceleration</string>
     <string name="bangumi_settings_rules_save">Save rules URL</string>
     <string name="bangumi_settings_rules_saved">Saved</string>
     <string name="bangumi_settings_open_on_start">Open anime on launch</string>
@@ -179,4 +179,85 @@
     <string name="bangumi_settings_rules_failed">Rule load failed: %1$s</string>
     <string name="bangumi_settings_rules_captcha">Captcha</string>
     <string name="bangumi_settings_playback_note">Playback is connected: rule-source search, episode selection, WebView source resolution, ExoPlayer and quality switching. Danmaku requires DanDanPlay AppId/Key and is not enabled yet.</string>
+
+    <string name="bangumi_settings_rules_enabled">Enabled %1$d / %2$d</string>
+    <string name="bangumi_settings_rules_all_on">Enable all</string>
+    <string name="bangumi_settings_rules_all_off">Disable all</string>
+    <string name="bangumi_settings_rules_filter">Filter rules</string>
+    <string name="bangumi_settings_rules_captcha_note">Auto search skips captcha and disabled rules; manual selection remains.</string>
+
+    <string name="anime_player_auto_source">Auto search</string>
+    <string name="anime_player_auto_searching">Searching all enabled sources… (%1$d/%2$d)</string>
+    <string name="anime_player_auto_empty">No matching result; switch source or search manually</string>
+    <string name="anime_player_auto_no_sources">No usable sources (disabled or captcha)</string>
+    <string name="anime_player_auto_search">Auto search all enabled sources</string>
+    <string name="anime_player_back_results">Back to results</string>
+    <string name="anime_player_auto_badge">Auto</string>
+    <string name="bangumi_settings_rules_disabled">Disabled</string>
+
+    <string name="network_accel_title">Access acceleration</string>
+    <string name="network_bangumi_title">Anime entry acceleration</string>
+    <string name="network_bangumi_desc">Anime info &amp; comments</string>
+    <string name="network_rules_title">Rule repository acceleration</string>
+    <string name="network_rules_desc">Rule download &amp; update</string>
+    <string name="network_image_title">Image acceleration</string>
+    <string name="network_image_desc">Covers &amp; avatars</string>
+    <string name="network_mode_direct">Direct</string>
+    <string name="network_mode_mirror">Mirror</string>
+    <string name="network_mode_ghproxy">gh-proxy</string>
+    <string name="network_mode_ghfast">ghfast</string>
+    <string name="network_mode_gitcode">GitCode</string>
+    <string name="network_bangumi_direct_desc">Official API</string>
+    <string name="network_bangumi_mirror_desc">bgmapi / Kazumi mirror (recommended)</string>
+    <string name="network_rules_ghproxy_desc">Default mirror</string>
+    <string name="network_rules_ghfast_desc">Backup mirror</string>
+    <string name="network_rules_gitcode_desc">China mirror</string>
+    <string name="network_rules_direct_desc">Access GitHub</string>
+    <string name="network_image_direct_desc">Load original images</string>
+    <string name="network_image_mirror_desc">Use wsrv.nl image mirror</string>
+    <string name="network_proxy_title">Proxy</string>
+    <string name="network_proxy_enable">Enable proxy</string>
+    <string name="network_proxy_enable_desc">Network requests use the proxy when enabled</string>
+    <string name="network_proxy_config">Proxy configuration</string>
+    <string name="network_proxy_url">Proxy address</string>
+    <string name="network_proxy_url_hint">http://127.0.0.1:7890 or socks5://...</string>
+    <string name="network_proxy_test_url">Test URL</string>
+    <string name="network_proxy_test_url_hint">https://api.bgm.tv</string>
+    <string name="network_proxy_save_test">Save &amp; test</string>
+    <string name="network_proxy_testing">Testing…</string>
+    <string name="network_proxy_test_ok">Proxy connected</string>
+    <string name="network_proxy_test_fail">Proxy failed: %1$s</string>
+    <string name="network_proxy_invalid">Invalid proxy address</string>
+    <string name="network_proxy_need_url">Enter a proxy address first</string>
+    <string name="network_proxy_note">Enabled automatically after a successful test. Applies to app network and player WebView.</string>
+
+    <string name="anime_download_selected">%1$d selected</string>
+    <string name="anime_download_all">Select all</string>
+    <string name="anime_download_none">Clear all</string>
+    <string name="anime_download_start">Download</string>
+    <string name="anime_download_cancel">Cancel</string>
+    <string name="anime_download_long_press">Long-press an episode for multi-select download</string>
+    <string name="anime_download_queued">%1$d download(s) queued</string>
+    <string name="anime_download_need_select">Select episodes first</string>
+    <string name="anime_download_resolve_start">%1$d episode(s) need resolving…</string>
+    <string name="anime_download_resolving">Resolving download source: %1$s (%2$d left; keep this page open)</string>
+    <string name="anime_download_resolve_failed">Resolve failed: %1$s</string>
+    <string name="anime_download_unsupported">This episode cannot be downloaded yet</string>
+    <string name="anime_download_failed">Download failed: %1$s</string>
+    <string name="anime_download_done">Download complete</string>
+    <string name="anime_download_not_wifi">Wi-Fi only: not on Wi-Fi</string>
+
+    <string name="lib_tab_anime_download">Anime downloads</string>
+    <string name="anime_dl_empty">No anime downloads yet. Long-press episodes in the player to select and download.</string>
+    <string name="anime_dl_clear">Clear completed</string>
+    <string name="anime_dl_open">Open</string>
+    <string name="anime_dl_retry">Retry</string>
+    <string name="anime_dl_delete">Delete</string>
+    <string name="anime_dl_queued">Queued</string>
+    <string name="anime_dl_downloading">Downloading</string>
+    <string name="anime_dl_done">Done</string>
+    <string name="anime_dl_failed">Failed</string>
+    <string name="anime_dl_no_file">File missing or deleted</string>
+    <string name="anime_dl_open_failed">No app can open this video</string>
+    <string name="anime_dl_count">%1$d download task(s)</string>
 </resources>

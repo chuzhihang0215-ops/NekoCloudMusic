@@ -13,7 +13,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +65,7 @@ fun AnimeVideoResolver(
             runCatching {
                 webView.stopLoading()
                 webView.loadUrl("about:blank")
+                (webView.parent as? ViewGroup)?.removeView(webView)
                 webView.destroy()
             }
         }
@@ -125,6 +128,8 @@ fun AnimeVideoResolver(
         settings.javaScriptCanOpenWindowsAutomatically = true
         settings.userAgentString = AnimeRuleEngine.DEFAULT_UA
         settings.allowFileAccess = false
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
 
         webView.addJavascriptInterface(object {
             @JavascriptInterface
@@ -190,7 +195,13 @@ fun AnimeVideoResolver(
     }
 
     Box(Modifier.size(1.dp)) {
-        AndroidView(factory = { webView })
+        // 给页面一个正常手机视口，但透明且不占布局，避免部分站点因 1x1 视口不初始化播放器。
+        AndroidView(
+            factory = { webView },
+            modifier = Modifier
+                .requiredSize(360.dp, 640.dp)
+                .alpha(0f),
+        )
     }
 }
 

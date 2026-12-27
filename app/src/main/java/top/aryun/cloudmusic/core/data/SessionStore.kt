@@ -900,6 +900,33 @@ class SessionStore(context: Context) {
 
     // ---------- 新版本提醒 ----------
 
+    // ---------- 启动动画 ----------
+
+    /** 启动时显示自定义启动动画。 */
+    var launchAnimationEnabled: Boolean
+        get() = prefs.getBoolean(KEY_LAUNCH_ANIMATION, true)
+        set(value) = prefs.edit { putBoolean(KEY_LAUNCH_ANIMATION, value) }
+
+    /** 启动动画背景：theme 或 #RRGGBB。 */
+    var launchBackgroundColor: String
+        get() = prefs.getString(KEY_LAUNCH_BACKGROUND, "theme") ?: "theme"
+        set(value) = prefs.edit {
+            val v = value.trim().takeIf { it == "theme" || Regex("#[0-9a-fA-F]{6}").matches(it) } ?: "theme"
+            putString(KEY_LAUNCH_BACKGROUND, v)
+        }
+
+    /** 启动动画背景透明度：0 全透明，1 不透明。 */
+    var launchBackgroundAlpha: Float
+        get() = prefs.getFloat(KEY_LAUNCH_ALPHA, 0.88f).coerceIn(0f, 1f)
+        set(value) = prefs.edit { putFloat(KEY_LAUNCH_ALPHA, value.coerceIn(0f, 1f)) }
+
+    /** 启动动画时长（毫秒）。 */
+    var launchDurationMs: Int
+        get() = prefs.getInt(KEY_LAUNCH_DURATION, 2200).coerceIn(LAUNCH_DURATION_MIN, LAUNCH_DURATION_MAX)
+        set(value) = prefs.edit {
+            putInt(KEY_LAUNCH_DURATION, value.coerceIn(LAUNCH_DURATION_MIN, LAUNCH_DURATION_MAX))
+        }
+
     /** 启动时自动检查 GitHub Releases 的新版本提醒开关。 */
     var updateReminderEnabled: Boolean
         get() = prefs.getBoolean(KEY_UPDATE_REMINDER, true)
@@ -1154,6 +1181,12 @@ class SessionStore(context: Context) {
         private const val KEY_BASS_BOOST = "bass_boost"
         private const val KEY_VIRTUALIZER = "virtualizer"
         private const val KEY_REVERB = "reverb"
+        private const val KEY_LAUNCH_ANIMATION = "launch_animation_enabled"
+        private const val KEY_LAUNCH_BACKGROUND = "launch_animation_background"
+        private const val KEY_LAUNCH_ALPHA = "launch_animation_alpha"
+        private const val KEY_LAUNCH_DURATION = "launch_animation_duration_ms"
+        const val LAUNCH_DURATION_MIN = 1000
+        const val LAUNCH_DURATION_MAX = 4000
         private const val KEY_UPDATE_REMINDER = "update_reminder_enabled"
         private const val KEY_UPDATE_LAST_CHECK = "update_last_check_ms"
         private const val KEY_EFFECT_NETEASE = "effect_netease"

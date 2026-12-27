@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.update.UpdateCheckOutcome
 import top.aryun.cloudmusic.core.update.UpdateChecker
+import top.aryun.cloudmusic.core.update.UpdateDownloadSource
 import top.aryun.cloudmusic.core.update.UpdateRelease
 import java.io.File
 
@@ -76,6 +78,12 @@ fun UpdateDialog(
     var progress by remember { mutableStateOf(0f) }
     var message by remember { mutableStateOf<String?>(null) }
     var downloaded by remember { mutableStateOf<File?>(null) }
+    val mirrorAvailable = !release.apkMirrorUrl.isNullOrBlank()
+    var source by remember {
+        mutableStateOf(
+            if (mirrorAvailable) UpdateDownloadSource.MIRROR else UpdateDownloadSource.GITHUB,
+        )
+    }
 
     val title = stringResource(R.string.update_found_title, release.tagName)
     val later = stringResource(R.string.update_later)
@@ -119,7 +127,7 @@ fun UpdateDialog(
         message = null
         scope.launch {
             runCatching {
-                UpdateChecker.downloadApk(context, release) { progress = it }
+                UpdateChecker.downloadApk(context, release, { progress = it }, source)
             }.onSuccess { file ->
                 downloaded = file
                 downloading = false
@@ -182,6 +190,25 @@ fun UpdateDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    if (release.apkUrl != null) {
+                        Text(
+                            stringResource(R.string.update_download_source),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = source == UpdateDownloadSource.MIRROR,
+                                enabled = mirrorAvailable,
+                                onClick = { source = UpdateDownloadSource.MIRROR },
+                                label = { Text(stringResource(R.string.update_source_mirror)) },
+                            )
+                            FilterChip(
+                                selected = source == UpdateDownloadSource.GITHUB,
+                                onClick = { source = UpdateDownloadSource.GITHUB },
+                                label = { Text(stringResource(R.string.update_source_github)) },
+                            )
+                        }
                     }
                     if (release.apkUrl == null) {
                         Text(

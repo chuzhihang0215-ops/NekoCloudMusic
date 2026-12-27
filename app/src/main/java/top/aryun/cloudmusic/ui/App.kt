@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +78,7 @@ import top.aryun.cloudmusic.core.net.NetworkStatus
 import top.aryun.cloudmusic.listentogether.ListenTogetherInviteBus
 import top.aryun.cloudmusic.player.PlaybackGate
 import top.aryun.cloudmusic.player.PlayerController
+import top.aryun.cloudmusic.ui.components.LaunchSplashScreen
 import top.aryun.cloudmusic.ui.components.MiniPlayer
 import top.aryun.cloudmusic.ui.components.MiuixBottomBar
 import top.aryun.cloudmusic.ui.components.QuickMenuFab
@@ -235,9 +237,15 @@ fun App() {
     // 冷启动恢复上次播放的队列与进度（暂停态，点播放才继续）
     LaunchedEffect(Unit) { PlayerController.restoreLastSession(context) }
 
+    var showLaunch by rememberSaveable { mutableStateOf(AppGraph.store.launchAnimationEnabled) }
+
     // 首次启动欢迎界面：完成或跳过后才进入主导航。
     var showWelcome by remember { mutableStateOf(!AppGraph.store.onboardingDone) }
     if (showWelcome) {
+        if (showLaunch) {
+            LaunchSplashScreen(onFinished = { showLaunch = false })
+            return
+        }
         WelcomeScreen(
             onDone = {
                 AppGraph.store.onboardingDone = true
@@ -722,6 +730,9 @@ fun App() {
         }
 
         UpdatePromptHost()
+        if (showLaunch) {
+            LaunchSplashScreen(onFinished = { showLaunch = false })
+        }
         }
     }
 }

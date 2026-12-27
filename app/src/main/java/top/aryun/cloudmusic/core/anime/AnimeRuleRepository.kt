@@ -10,18 +10,15 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.net.NetworkSettings
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
  * 从 KazumiRules 仓库读取 index.json 和每条规则。
- * 默认源是 Kazumi 使用的 gitcode 镜像，失败再回退 GitHub raw；结果会缓存到本机。
+ * 规则仓库的加速方式来自网络设置；未填自定义地址时按 GitCode / gh-proxy / ghfast / 直连选择。
  */
 object AnimeRuleRepository {
-    private const val DEFAULT_BASE =
-        "https://raw.gitcode.com/gh_mirrors/ka/KazumiRules/raw/main/"
-    private const val FALLBACK_BASE =
-        "https://raw.githubusercontent.com/Predidit/KazumiRules/main/"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -32,8 +29,8 @@ object AnimeRuleRepository {
     @Volatile private var memoryBase: String = ""
 
     suspend fun load(force: Boolean = false): List<AnimeRule> = withContext(Dispatchers.IO) {
-        val configured = AppGraph.bangumiStore.rulesUrl.trim().ifBlank { DEFAULT_BASE }
-        val base = configured.trimEnd('/') + "/"
+        val custom = AppGraph.bangumiStore.rulesUrl.trim()
+        val base = (custom.ifBlank { NetworkSettings.rulesBase() }).trimEnd('/') + "/"
         if (!force && memoryBase == base) memory?.let { return@withContext it }
         if (!force) {
             val cached = AppGraph.bangumiStore.rulesCache(base)
@@ -46,7 +43,12 @@ object AnimeRuleRepository {
             }
         }
         val errors = ArrayList<String>()
-        for (tryBase in listOf(base, FALLBACK_BASE).distinct()) {
+        val fallbacks = listOf(
+            base,
+            NetworkSettings.rulesBase(NetworkSettings.RULES_DIRECT),
+            NetworkSettings.rulesBase(NetworkSettings.RULES_GITCODE),
+        ).distinct()
+        for (tryBase in fallbacks) {
             val result = runCatching { loadFrom(tryBase) }
             val rules = result.getOrNull()
             if (!rules.isNullOrEmpty()) {

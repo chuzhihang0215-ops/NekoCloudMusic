@@ -72,29 +72,18 @@ fun AnimeScheduleScreen(nav: NavController) {
         error = null
         items = emptyList()
         runCatching {
-            if (season == 0) {
-                val days = calendar ?: BangumiApi.calendar().also { calendar = it }
-                val picked = when (selectedDay) {
-                    -1 -> listOf(days.getOrElse(today - 1) { emptyList() })
-                    0 -> days
-                    else -> listOf(days.getOrElse(selectedDay - 1) { emptyList() })
-                }
-                picked.flatten().sortedByDescending { it.watchers }
+            val days = if (season == 0) {
+                calendar ?: BangumiApi.calendar().also { calendar = it }
             } else {
                 val range = BangumiApi.seasonRange(year, season)
-                val found = BangumiApi.search(
-                    keyword = "",
-                    sort = "heat",
-                    limit = 100,
-                    startDate = range.start,
-                    endDate = range.end,
-                )
-                when (selectedDay) {
-                    -1 -> found.filter { BangumiSubject.weekdayOf(it.date) == today }
-                    0 -> found
-                    else -> found.filter { BangumiSubject.weekdayOf(it.date) == selectedDay }
-                }
+                BangumiApi.seasonMirror(range.start, range.end)
             }
+            val picked = when (selectedDay) {
+                -1 -> listOf(days.getOrElse(today - 1) { emptyList() })
+                0 -> days
+                else -> listOf(days.getOrElse(selectedDay - 1) { emptyList() })
+            }
+            picked.flatten().sortedByDescending { it.watchers }
         }.onSuccess { items = it }
             .onFailure { error = it.message ?: "Bangumi" }
         loading = false

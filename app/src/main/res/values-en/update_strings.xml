@@ -20,4 +20,7 @@
     <string name="update_check_failed">Update check failed</string>
     <string name="set_update_reminder">New version reminder</string>
     <string name="set_update_reminder_desc">Check GitHub Releases on startup and offer in-app download when an update exists</string>
+    <string name="update_download_source">Download via</string>
+    <string name="update_source_mirror">Mirror proxy</string>
+    <string name="update_source_github">Direct GitHub</string>
 </resources>

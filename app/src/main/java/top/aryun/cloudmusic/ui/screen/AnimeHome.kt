@@ -50,7 +50,7 @@ private data class AnimeCategory(
 )
 
 private val animeCategories = listOf(
-    AnimeCategory(R.string.bangumi_cat_hot, "日本"),
+    AnimeCategory(R.string.bangumi_cat_hot, ""),
     AnimeCategory(R.string.bangumi_cat_daily, "日常"),
     AnimeCategory(R.string.bangumi_cat_original, "原创"),
     AnimeCategory(R.string.bangumi_cat_school, "校园"),

@@ -146,7 +146,16 @@ object AnimeRuleEngine {
             } else {
                 source
             }
-            out.add(RuleSearchItem(name, src))
+            val yearRaw = listOf("vod_year", "year", "pubdate", "date")
+                .map { JsonPath.asString(JsonPath.readFirst(node, "\$.$it")) }
+                .firstOrNull { it.isNotBlank() && it != "null" }
+                .orEmpty()
+            val year = Regex("\\d{4}").find(yearRaw)?.value.orEmpty()
+            val remarks = listOf("vod_remarks", "remarks", "note")
+                .map { JsonPath.asString(JsonPath.readFirst(node, "\$.$it")) }
+                .firstOrNull { it.isNotBlank() && it != "null" }
+                .orEmpty()
+            out.add(RuleSearchItem(name, src, year, remarks))
         }
         return out
     }
