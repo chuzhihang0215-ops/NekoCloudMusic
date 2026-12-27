@@ -2,13 +2,19 @@ package top.aryun.cloudmusic.ui.screen
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,6 +48,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatSize
@@ -49,8 +57,10 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
@@ -60,7 +70,9 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
@@ -70,6 +82,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -132,6 +145,7 @@ import top.aryun.cloudmusic.core.model.Parsers
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.SongInfoEdit
 import top.aryun.cloudmusic.core.model.Source
+import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.player.CrossSourceMatch
 import top.aryun.cloudmusic.player.PlayState
@@ -150,6 +164,7 @@ fun PlayerScreen(nav: NavController) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
     val song = state.current
     val context = LocalContext.current
+    val playerStyle = AppGraph.store.playerStyle
 
     val pagerState = rememberPagerState(pageCount = {
         if (song?.source == Source.BILIBILI) 3 else 2
@@ -488,9 +503,9 @@ fun PlayerScreen(nav: NavController) {
                 }
                 Column(
                     Modifier.weight(1f),
-                    horizontalAlignment = if (wide) Alignment.CenterHorizontally else Alignment.Start,
+                    horizontalAlignment = if (wide || playerStyle == "apple") Alignment.CenterHorizontally else Alignment.Start,
                 ) {
-                    if (!wide) {
+                    if (!wide && playerStyle == "classic") {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
@@ -568,6 +583,8 @@ fun PlayerScreen(nav: NavController) {
                         onReplaceAudio = { showReplaceAudio = true },
                         style = lyricStyle,
                         onOpenLyricStyle = { showLyricStyle = true },
+                        onOpenLyrics = { scope.launch { pagerState.animateScrollToPage(1) } },
+                        onArtistClick = { onArtistClick(song) },
                     )
                 }
             }
@@ -736,6 +753,13 @@ private const val WIDE_MIN_WIDTH_DP = 600
 @Composable
 private fun PlayerBackdrop(song: Song) {
     val dark = AppTheme.isDark()
+    val style = AppGraph.store.playerStyle
+    val blurEnabled = AppGraph.store.playerBackdropBlur
+    val blurRadius = if (!blurEnabled) 0.dp else when (style) {
+        "immersive" -> 72.dp
+        "apple" -> 54.dp
+        else -> 46.dp
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -751,8 +775,9 @@ private fun PlayerBackdrop(song: Song) {
                     .graphicsLayer {
                         scaleX = 1.16f
                         scaleY = 1.16f
+                        alpha = if (blurEnabled) 1f else 0.38f
                     }
-                    .blur(46.dp),
+                    .blur(blurRadius),
             )
         }
         Box(
@@ -894,18 +919,44 @@ private fun LyricBottomBar(
 private fun PlayerCover(song: Song, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = minOf(maxWidth, maxHeight)
+        val density = LocalDensity.current
+        val style = AppGraph.store.playerStyle
+        val coverAnimation = AppGraph.store.playerCoverAnimation
+        val corner = when (style) {
+            "apple" -> 14.dp
+            "immersive" -> 20.dp
+            else -> 24.dp
+        }
+        // 切歌时做一次纵向 3D 翻转：旧封面转到 90°，换上新封面后转回 0°。
+        var shownCover by remember { mutableStateOf(song.cover) }
+        val rotation = remember { Animatable(0f) }
+        LaunchedEffect(song.cover) {
+            if (song.cover == shownCover) return@LaunchedEffect
+            if (!coverAnimation) {
+                shownCover = song.cover
+                rotation.snapTo(0f)
+                return@LaunchedEffect
+            }
+            rotation.animateTo(90f, tween(170, easing = FastOutSlowInEasing))
+            shownCover = song.cover
+            rotation.animateTo(0f, tween(230, easing = FastOutSlowInEasing))
+        }
         // 封面缺失或加载失败时给兜底占位，否则播放页是一整块空白
-        var coverFailed by remember(song.cover) { mutableStateOf(false) }
+        var coverFailed by remember(shownCover) { mutableStateOf(false) }
         Box(
             modifier = Modifier
                 .size(side)
-                .clip(RoundedCornerShape(24.dp))
+                .graphicsLayer {
+                    rotationY = rotation.value
+                    cameraDistance = 12f * density.density
+                }
+                .clip(RoundedCornerShape(corner))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            if (song.cover.isNotBlank() && !coverFailed) {
+            if (shownCover.isNotBlank() && !coverFailed) {
                 AsyncImage(
-                    model = song.cover,
+                    model = shownCover,
                     contentDescription = song.name,
                     contentScale = ContentScale.Crop,
                     onSuccess = { coverFailed = false },
@@ -1149,6 +1200,8 @@ private fun PlayerMoreMenu(
     onReplaceAudio: () -> Unit,
     style: LyricStyle,
     onOpenLyricStyle: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onArtistClick: () -> Unit,
 ) {
     val songSource = PlayerController.state.collectAsStateWithLifecycle().value.current?.source
         ?: Source.NETEASE
@@ -1158,6 +1211,43 @@ private fun PlayerMoreMenu(
     var showSpeed by remember { mutableStateOf(false) }
     var showEditInfo by remember { mutableStateOf(false) }
     var showLyricMatch by remember { mutableStateOf(false) }
+    var showMv by remember { mutableStateOf(false) }
+    var showSleepTimer by remember { mutableStateOf(false) }
+    var showCastOutput by remember { mutableStateOf(false) }
+    var mvResults by remember { mutableStateOf<List<Song>?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // 专辑：网易云直接进；其它源用歌名搜网易云专辑兜底
+    fun openAlbum() {
+        if (song.source == Source.NETEASE && song.albumId.isNotBlank()) {
+            nav.navigate(Routes.album(song.albumId))
+            return
+        }
+        if (song.albumName.isBlank()) {
+            Toast.makeText(context, context.getString(R.string.pl_album_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
+        scope.launch {
+            val album = runCatching { NeteaseApi.searchAlbums(song.albumName, pageSize = 1) }
+                .getOrNull()?.items?.firstOrNull()
+            if (album != null && album.id.isNotBlank()) {
+                nav.navigate(Routes.album(album.id))
+            } else {
+                Toast.makeText(context, context.getString(R.string.pl_album_not_found), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    LaunchedEffect(showMv) {
+        if (showMv) {
+            mvResults = null
+            val items = runCatching {
+                BiliApi.searchSongs("${song.name} ${song.artist} MV")
+            }.getOrNull()?.items.orEmpty()
+            mvResults = items
+        }
+    }
 
     // 打开子菜单时收起主菜单，避免两层浮层叠在一起
     fun openQuality() { expanded = false; showQuality = true }
@@ -1212,6 +1302,70 @@ private fun PlayerMoreMenu(
                     )
                 },
                 onClick = { openQuality() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_sound_effect)) },
+                leadingIcon = { Icon(Icons.Filled.GraphicEq, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    nav.navigate(Routes.AUDIO_EFFECTS)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_sleep_timer)) },
+                leadingIcon = { Icon(Icons.Filled.Timer, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    showSleepTimer = true
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_album)) },
+                leadingIcon = { Icon(Icons.Filled.Album, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    openAlbum()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_artist)) },
+                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onArtistClick()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_mv)) },
+                leadingIcon = { Icon(Icons.Filled.Movie, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    showMv = true
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_score)) },
+                leadingIcon = { Icon(Icons.Filled.MusicNote, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onOpenLyrics()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_interface_settings)) },
+                leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    nav.navigate(Routes.settings("THEME"))
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pl_cast_output)) },
+                leadingIcon = { Icon(Icons.Filled.Cast, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    showCastOutput = true
+                },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.pl_speed)) },
@@ -1291,7 +1445,198 @@ private fun PlayerMoreMenu(
                 onDismiss = { showLyricMatch = false },
             )
         }
+
+        if (showMv) {
+            AlertDialog(
+                onDismissRequest = { showMv = false },
+                title = { Text(stringResource(R.string.pl_mv_search_title)) },
+                text = {
+                    val results = mvResults
+                    when {
+                        results == null -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text(stringResource(R.string.pl_searching))
+                        }
+                        results.isEmpty() -> Text(stringResource(R.string.pl_mv_search_empty))
+                        else -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                            itemsIndexed(results) { _, video ->
+                                TextButton(
+                                    onClick = {
+                                        showMv = false
+                                        if (video.playId.isNotBlank()) {
+                                            nav.navigate(Routes.biliVideo(video.playId, video.playSubId, video.name))
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(video.name, Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { showMv = false }) { Text(stringResource(R.string.pl_cancel)) }
+                },
+            )
+        }
+
+        if (showSleepTimer) {
+            SleepTimerDialog(onDismiss = { showSleepTimer = false })
+        }
+
+        if (showCastOutput) {
+            CastOutputDialog(context = context, onDismiss = { showCastOutput = false })
+        }
     }
+}
+
+@Composable
+private fun SleepTimerDialog(onDismiss: () -> Unit) {
+    val remaining = PlayerController.sleepTimerRemainingMs()
+    val active = remaining > 0L
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pl_sleep_timer)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (active) {
+                    Text(
+                        stringResource(
+                            R.string.pl_sleep_timer_active,
+                            kotlin.math.ceil(remaining / 60_000.0).toInt(),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                listOf(15, 30, 60, 90, 120).forEach { minutes ->
+                    TextButton(
+                        onClick = {
+                            PlayerController.scheduleSleepTimer(minutes)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.pl_sleep_timer_minutes, minutes),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                if (active) {
+                    TextButton(
+                        onClick = {
+                            PlayerController.cancelSleepTimer()
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.pl_sleep_timer_off),
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.pl_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun CastOutputDialog(context: Context, onDismiss: () -> Unit) {
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val outputs = remember {
+        runCatching { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }
+            .getOrDefault(emptyList())
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pl_cast_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(
+                        R.string.pl_output_current,
+                        stringResource(R.string.pl_output_default),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    stringResource(R.string.pl_output_devices),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                outputs.take(6).forEach { device ->
+                    val name = device.productName?.toString()?.takeIf { it.isNotBlank() }
+                        ?: context.getString(R.string.pl_output_unknown_device)
+                    Text("• $name", style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    stringResource(R.string.pl_output_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                HorizontalDivider()
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(R.string.pl_output_settings),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(
+                    stringResource(R.string.pl_cast_dlna),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.pl_cast_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_CAST_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(R.string.pl_cast_system),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.pl_cancel)) }
+        },
+    )
 }
 
 private fun qualityOptionsFor(source: Source): List<QualityOption> = when (source) {
@@ -1417,6 +1762,9 @@ internal data class LyricStyle(
     val glow: Float = 0f,
     val showTranslation: Boolean = true,
     val alignment: LyricAlignment = LyricAlignment.LEFT,
+    val animate: Boolean = true,
+    val nonActiveAlpha: Float = 0.68f,
+    val activeScale: Float = 1f,
 ) {
     fun save(store: SessionStore) {
         store.lyricFontSize = fontSize
@@ -1424,6 +1772,9 @@ internal data class LyricStyle(
         store.lyricGlow = glow
         store.lyricShowTranslation = showTranslation
         store.lyricAlignment = alignment.prefValue
+        store.lyricAnimate = animate
+        store.lyricNonActiveAlpha = nonActiveAlpha
+        store.lyricActiveScale = activeScale
     }
 
     companion object {
@@ -1433,6 +1784,9 @@ internal data class LyricStyle(
             glow = store.lyricGlow,
             showTranslation = store.lyricShowTranslation,
             alignment = LyricAlignment.fromPref(store.lyricAlignment),
+            animate = store.lyricAnimate,
+            nonActiveAlpha = store.lyricNonActiveAlpha,
+            activeScale = store.lyricActiveScale,
         )
     }
 }
@@ -2397,12 +2751,24 @@ internal fun LyricLineView(
         TextStyle.Default
     }
 
-    val size = (if (active) 19.sp else 15.sp) * style.fontSize
+    val animationSpec = if (style.animate) tween<Float>(260) else snap()
+    val lineAlpha by animateFloatAsState(
+        targetValue = if (active) 1f else style.nonActiveAlpha,
+        animationSpec = animationSpec,
+        label = "lyricLineAlpha",
+    )
+    val sizeFactor by animateFloatAsState(
+        targetValue = if (active) style.activeScale * (19f / 15f) else 1f,
+        animationSpec = animationSpec,
+        label = "lyricLineScale",
+    )
+    val size = 15.sp * style.fontSize * sizeFactor
     val weight = if (active) FontWeight.Bold else FontWeight.Normal
 
     Column(
         Modifier
             .fillMaxWidth()
+            .graphicsLayer { alpha = lineAlpha }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

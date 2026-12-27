@@ -775,6 +775,40 @@ class SessionStore(context: Context) {
             putString(KEY_LYRIC_ALIGNMENT, value.takeIf { it in LYRIC_ALIGNMENTS } ?: "left")
         }
 
+    // ---------- 播放页样式 ----------
+
+    /** 播放页风格：classic / immersive / apple。 */
+    var playerStyle: String
+        get() = prefs.getString(KEY_PLAYER_STYLE, "classic") ?: "classic"
+        set(value) = prefs.edit {
+            putString(KEY_PLAYER_STYLE, value.takeIf { it in PLAYER_STYLES } ?: "classic")
+        }
+
+    /** 切歌时是否做封面翻转交叉淡入。 */
+    var playerCoverAnimation: Boolean
+        get() = prefs.getBoolean(KEY_PLAYER_COVER_ANIMATION, true)
+        set(value) = prefs.edit { putBoolean(KEY_PLAYER_COVER_ANIMATION, value) }
+
+    /** 播放页背景是否模糊。 */
+    var playerBackdropBlur: Boolean
+        get() = prefs.getBoolean(KEY_PLAYER_BACKDROP_BLUR, true)
+        set(value) = prefs.edit { putBoolean(KEY_PLAYER_BACKDROP_BLUR, value) }
+
+    /** 切行时是否做当前行放大 / 其它行压暗的动画。 */
+    var lyricAnimate: Boolean
+        get() = prefs.getBoolean(KEY_LYRIC_ANIMATE, true)
+        set(value) = prefs.edit { putBoolean(KEY_LYRIC_ANIMATE, value) }
+
+    /** 非当前行透明度（0.2..1）。 */
+    var lyricNonActiveAlpha: Float
+        get() = prefs.getFloat(KEY_LYRIC_NONACTIVE_ALPHA, 0.68f).coerceIn(0.2f, 1f)
+        set(value) = prefs.edit { putFloat(KEY_LYRIC_NONACTIVE_ALPHA, value.coerceIn(0.2f, 1f)) }
+
+    /** 当前行额外放大倍率（0.9..1.4）。 */
+    var lyricActiveScale: Float
+        get() = prefs.getFloat(KEY_LYRIC_ACTIVE_SCALE, 1f).coerceIn(0.9f, 1.4f)
+        set(value) = prefs.edit { putFloat(KEY_LYRIC_ACTIVE_SCALE, value.coerceIn(0.9f, 1.4f)) }
+
     /** 「收藏的 MV」本地清单（JSON 数组）；收藏的是视频信息，不依赖登录账号。 */
     var mvFavoritesJson: String
         get() = prefs.getString(KEY_MV_FAVORITES, "") ?: ""
@@ -798,6 +832,45 @@ class SessionStore(context: Context) {
         },
         audioEffect,
     )
+
+    // ---------- 均衡器 / 音效 ----------
+
+    /** 均衡器总开关。 */
+    var eqEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EQ_ENABLED, false)
+        set(value) = prefs.edit { putBoolean(KEY_EQ_ENABLED, value) }
+
+    /** 均衡器预设名，取值来自 AudioEffects 的预设表。 */
+    var eqPreset: String
+        get() = prefs.getString(KEY_EQ_PRESET, "normal") ?: "normal"
+        set(value) = prefs.edit { putString(KEY_EQ_PRESET, value) }
+
+    /** 低频增强强度 0f..1f。 */
+    var bassBoost: Float
+        get() = prefs.getFloat(KEY_BASS_BOOST, 0f).coerceIn(0f, 1f)
+        set(value) = prefs.edit { putFloat(KEY_BASS_BOOST, value.coerceIn(0f, 1f)) }
+
+    /** 环绕声（Virtualizer）强度 0f..1f。 */
+    var virtualizer: Float
+        get() = prefs.getFloat(KEY_VIRTUALIZER, 0f).coerceIn(0f, 1f)
+        set(value) = prefs.edit { putFloat(KEY_VIRTUALIZER, value.coerceIn(0f, 1f)) }
+
+    /** 混响预设：none / small / medium / large。 */
+    var reverb: String
+        get() = prefs.getString(KEY_REVERB, "none") ?: "none"
+        set(value) = prefs.edit { putString(KEY_REVERB, value) }
+
+    // ---------- 新版本提醒 ----------
+
+    /** 启动时自动检查 GitHub Releases 的新版本提醒开关。 */
+    var updateReminderEnabled: Boolean
+        get() = prefs.getBoolean(KEY_UPDATE_REMINDER, true)
+        set(value) = prefs.edit { putBoolean(KEY_UPDATE_REMINDER, value) }
+
+    /** 上次检查新版本的时间（毫秒），用于 12 小时节流。 */
+    var updateLastCheckMs: Long
+        get() = prefs.getLong(KEY_UPDATE_LAST_CHECK, 0L)
+        set(value) = prefs.edit { putLong(KEY_UPDATE_LAST_CHECK, value) }
 
     fun setEffect(source: Source, enabled: Boolean) {
         prefs.edit {
@@ -1018,13 +1091,27 @@ class SessionStore(context: Context) {
         private const val KEY_LYRIC_GLOW = "lyric_glow"
         private const val KEY_LYRIC_SHOW_TRANSLATION = "lyric_show_translation"
         private const val KEY_LYRIC_ALIGNMENT = "lyric_alignment"
+        private const val KEY_PLAYER_STYLE = "player_style"
+        private const val KEY_PLAYER_COVER_ANIMATION = "player_cover_animation"
+        private const val KEY_PLAYER_BACKDROP_BLUR = "player_backdrop_blur"
+        private const val KEY_LYRIC_ANIMATE = "lyric_animate"
+        private const val KEY_LYRIC_NONACTIVE_ALPHA = "lyric_nonactive_alpha"
+        private const val KEY_LYRIC_ACTIVE_SCALE = "lyric_active_scale"
         private const val KEY_MV_FAVORITES = "mv_favorites"
         private val LYRIC_ALIGNMENTS = setOf("left", "center", "right")
+        private val PLAYER_STYLES = setOf("classic", "immersive", "apple")
 
         /** 歌词字号倍数上下限。 */
         const val LYRIC_FONT_MIN = 0.5f
         const val LYRIC_FONT_MAX = 2.5f
         private const val KEY_AUDIO_EFFECT = "audio_effect"
+        private const val KEY_EQ_ENABLED = "eq_enabled"
+        private const val KEY_EQ_PRESET = "eq_preset"
+        private const val KEY_BASS_BOOST = "bass_boost"
+        private const val KEY_VIRTUALIZER = "virtualizer"
+        private const val KEY_REVERB = "reverb"
+        private const val KEY_UPDATE_REMINDER = "update_reminder_enabled"
+        private const val KEY_UPDATE_LAST_CHECK = "update_last_check_ms"
         private const val KEY_EFFECT_NETEASE = "effect_netease"
         private const val KEY_EFFECT_QQ = "effect_qq"
         private const val KEY_EFFECT_KUWO = "effect_kuwo"

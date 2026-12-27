@@ -31,6 +31,59 @@ data class KugouVipInfo(
     val endTime: String = "",
 )
 
+/** 听歌等级 / 累计时长。 */
+data class KugouGradeInfo(
+    val level: Int = 0,
+    val listenSeconds: Long = 0L,
+    val currentPoint: Int = 0,
+    val nextGradePoint: Int = 0,
+    val nextLevel: Int = 0,
+)
+
+/** 单个会员产品（tvip=畅听，svip=概念版）。 */
+data class KugouVipProduct(
+    val productType: String = "",
+    val endTime: String = "",
+)
+
+/** 已登录设备。 */
+data class KugouLoginDevice(
+    val mid: String = "",
+    val dfid: String = "",
+    val model: String = "",
+    val platform: String = "",
+    val location: String = "",
+    val lastTime: String = "",
+    val version: String = "",
+    val appid: String = "",
+    val loginType: String = "",
+    val isCurrent: Boolean = false,
+)
+
+/** 黑名单条目。 */
+data class KugouBlacklistEntry(
+    val label: String = "song",
+    val key: String = "",
+    val name: String = "",
+    val mixSongId: String? = null,
+    val createdAtSec: Long = 0L,
+)
+
+data class KugouBlacklistSnapshot(
+    val entries: List<KugouBlacklistEntry> = emptyList(),
+    val total: Int = 0,
+)
+
+/** 听歌偏好（只读展示，lang/style 的原始 JSON 也一并保留）。 */
+data class KugouPreference(
+    val mode: String = "",
+    val gender: String = "",
+    val age: String = "",
+    val lang: String = "",
+    val style: String = "",
+    val songLang: String = "",
+)
+
 /**
  * 酷狗音乐门面，与 [NeteaseApi] 同一套约定：
  * 读取类失败返回空值，写操作返回 [Result]。
@@ -188,6 +241,169 @@ object KugouApi {
     }
 
     /** 读取缓存的会员状态。 */
+    /** 拉取当前账号的听歌等级 / 累计时长；未登录或失败返回 null。 */
+    suspend fun gradeInfo(): KugouGradeInfo? = withContext(Dispatchers.IO) {
+        if (!client.isLoggedIn()) return@withContext null
+        runCatching {
+            val body = client.userGradeInfo().body
+            val data = body.optJSONObject("data") ?: body
+            val current = data.optInt("p_current_point", data.optInt("pCurrentPoint", 0))
+            val nextPoint = data.optInt(
+                "p_next_grade_point",
+                data.optInt("pNextGradePoint", 0),
+            )
+            KugouGradeInfo(
+                level = data.optInt("p_grade", data.optInt("pGrade", 0)),
+                listenSeconds = data.optLong(
+                    "d_sec",
+                    data.optLong("dSec", data.optLong("duration", 0L)),
+                ),
+                currentPoint = current,
+                nextGradePoint = nextPoint,
+                nextLevel = data.optInt("p_next_grade", data.optInt("pNextGrade", 0)),
+            )
+        }.getOrNull()
+    }
+
+    /** 当前账号的畅听 / 概念版会员状态；失败时回退到本地缓存。 */
+    suspend fun vipProducts(): List<KugouVipProduct> = withContext(Dispatchers.IO) {
+        if (!client.isLoggedIn()) return@withContext emptyList()
+        val result = runCatching {
+            val body = client.userVipDetail().body.unwrapData()
+            val items = body.optJSONArray("busi_vip")
+            val out = ArrayList<KugouVipProduct>()
+            if (items != null) {
+                for (i in 0 until items.length()) {
+                    val item = items.optJSONObject(i) ?: continue
+                    val isVip = item.optInt("is_vip", 0) == 1 || item.optString("is_vip") == "1"
+                    if (!isVip) continue
+                    val rawType = item.optString("product_type")
+                        .ifBlank { item.optString("busi_type") }
+                    val type = when (rawType) {
+                        "concept", "svip" -> "svip"
+                        "tvip" -> "tvip"
+                        else -> rawType
+                    }
+                    if (type.isNotBlank() && out.none { it.productType == type }) {
+                        out.add(
+                            KugouVipProduct(
+                                productType = type,
+                                endTime = item.optString("vip_end_time"),
+                            ),
+                        )
+                    }
+                }
+            }
+            out
+        }.getOrDefault(emptyList())
+        if (result.isNotEmpty()) return@withContext result
+        // 回退到上次 refreshVipInfo 的结果，至少能显示当前主会员
+        if (store.kugouVipActive) {
+            listOf(KugouVipProduct(store.kugouVipType.ifBlank { "vip" }, store.kugouVipEndTime))
+        } else {
+            emptyList()
+        }
+    }
+
+    /** 当前账号的登录设备列表。 */
+    suspend fun loginDevices(): List<KugouLoginDevice> = withContext(Dispatchers.IO) {
+        if (!client.isLoggedIn()) return@withContext emptyList()
+        runCatching {
+            val body = client.loginDevices().body
+            val data = body.optJSONObject("data") ?: body
+            val list = data.optJSONArray("li")
+            val cookies = client.cookies()
+            val localMid = cookies["KUGOU_API_MID"].orEmpty()
+            val localDfid = cookies["dfid"].orEmpty()
+            val out = ArrayList<KugouLoginDevice>()
+            if (list != null) {
+                for (i in 0 until list.length()) {
+                    val item = list.optJSONObject(i) ?: continue
+                    val mid = item.optString("mid")
+                    val dfid = item.optString("mt")
+                    val current = when {
+                        localMid.isNotBlank() && mid.isNotBlank() -> mid == localMid
+                        localDfid.isNotBlank() -> dfid == localDfid
+                        else -> false
+                    }
+                    out.add(
+                        KugouLoginDevice(
+                            mid = mid,
+                            dfid = dfid,
+                            model = item.optString("dev"),
+                            platform = item.optString("app"),
+                            location = item.optString("loc"),
+                            lastTime = item.optString("t"),
+                            version = item.optString("ver"),
+                            appid = item.optString("appid"),
+                            loginType = item.optString("login_type"),
+                            isCurrent = current,
+                        ),
+                    )
+                }
+            }
+            out.sortedByDescending { it.isCurrent }
+        }.getOrDefault(emptyList())
+    }
+
+    /** 内容黑名单列表。 */
+    suspend fun blacklist(label: String, page: Int = 1, pagesize: Int = 30): KugouBlacklistSnapshot =
+        withContext(Dispatchers.IO) {
+            if (!client.isLoggedIn()) return@withContext KugouBlacklistSnapshot()
+            runCatching {
+                val body = client.blacklistList(label, page, pagesize).body
+                val data = body.optJSONObject("data") ?: body
+                val items = data.optJSONArray("items")
+                val entries = ArrayList<KugouBlacklistEntry>()
+                if (items != null) {
+                    for (i in 0 until items.length()) {
+                        val item = items.optJSONObject(i) ?: continue
+                        val songKey = item.optString("song_k")
+                        val singerKey = item.optString("singer_k")
+                        val isSong = songKey.isNotBlank() || !item.has("singer_k")
+                        val rawValue = item.opt(if (isSong) "song_v" else "singer_v")
+                        val obj = when (rawValue) {
+                            is JSONObject -> rawValue
+                            is String -> runCatching { JSONObject(rawValue) }.getOrNull()
+                            else -> null
+                        }
+                        val itemTime = obj?.optString("t")?.toLongOrNull()
+                            ?: item.optLong("t", 0L)
+                        entries.add(
+                            KugouBlacklistEntry(
+                                label = if (isSong) "song" else "singer",
+                                key = if (isSong) songKey else singerKey,
+                                name = obj?.optString("n").orEmpty(),
+                                mixSongId = obj?.optString("m")?.takeIf { it.isNotBlank() },
+                                createdAtSec = itemTime,
+                            ),
+                        )
+                    }
+                }
+                KugouBlacklistSnapshot(
+                    entries = entries,
+                    total = data.optInt("total", entries.size),
+                )
+            }.getOrDefault(KugouBlacklistSnapshot())
+        }
+
+    /** 听歌偏好（只读）。 */
+    suspend fun preference(): KugouPreference = withContext(Dispatchers.IO) {
+        if (!client.isLoggedIn()) return@withContext KugouPreference()
+        runCatching {
+            val body = client.userPreference().body
+            val data = body.optJSONObject("data") ?: body
+            KugouPreference(
+                mode = data.optString("mode"),
+                gender = data.optString("gender"),
+                age = data.optString("age"),
+                lang = data.optString("lang"),
+                style = data.optString("style"),
+                songLang = data.optString("song_lang"),
+            )
+        }.getOrDefault(KugouPreference())
+    }
+
     fun cachedVipInfo(): KugouVipInfo = KugouVipInfo(
         isVip = store.kugouVipActive,
         isConcept = store.kugouVipType == "svip",

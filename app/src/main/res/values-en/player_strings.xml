@@ -35,6 +35,31 @@
     <string name="pl_comment">Comment</string>
     <string name="pl_comment_unavailable">No comments found for this song yet</string>
     <string name="pl_more">More</string>
+    <string name="pl_searching">Searching…</string>
+    <string name="pl_output_default">System default</string>
+    <string name="pl_output_devices">Available output devices</string>
+    <string name="pl_output_hint">The system chooses the output device. Switch Bluetooth or wired devices in system settings.</string>
+    <string name="pl_output_unknown_device">Audio device</string>
+    <string name="pl_mv">MV</string>
+    <string name="pl_album">Album</string>
+    <string name="pl_artist">Artist</string>
+    <string name="pl_score">Lyrics</string>
+    <string name="pl_sound_effect">Sound effects</string>
+    <string name="pl_sleep_timer">Sleep timer</string>
+    <string name="pl_interface_settings">Interface settings</string>
+    <string name="pl_cast_output">Cast &amp; output</string>
+    <string name="pl_mv_search_title">Search MV</string>
+    <string name="pl_mv_search_empty">No matching videos found</string>
+    <string name="pl_album_not_found">No matching album found</string>
+    <string name="pl_sleep_timer_minutes">Stop after %1$d minutes</string>
+    <string name="pl_sleep_timer_off">Cancel timer</string>
+    <string name="pl_sleep_timer_active">Timer active: stops in %1$d minutes</string>
+    <string name="pl_cast_title">Cast &amp; output</string>
+    <string name="pl_output_current">Current output: %1$s</string>
+    <string name="pl_output_settings">System audio output settings</string>
+    <string name="pl_cast_dlna">DLNA cast</string>
+    <string name="pl_cast_system">System cast settings</string>
+    <string name="pl_cast_unavailable">DLNA casting is not supported in this version</string>
 
     <!-- Bilibili video: how to open -->
     <string name="pl_open_post_title">Open video</string>

@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -184,6 +186,11 @@ internal fun AccountsPane(nav: NavController) {
             avatar = kugouAvatar.takeIf { kugouLoggedIn && it.isNotEmpty() },
             name = kugouName.takeIf { kugouLoggedIn && it.isNotEmpty() },
             loggedIn = kugouLoggedIn,
+            onClick = if (kugouLoggedIn) {
+                { nav.navigate(Routes.ACCOUNT_CENTER) }
+            } else {
+                null
+            },
             statusText = {
                 if (kugouLoggedIn) {
                     val base = kugouName.ifBlank { stringResource(R.string.min_logged_in) }
@@ -208,6 +215,17 @@ internal fun AccountsPane(nav: NavController) {
             },
             actions = {
                 if (kugouLoggedIn) {
+                    TextButton(onClick = { nav.navigate(Routes.ACCOUNT_CENTER) }) {
+                        Text(stringResource(R.string.acc_manage))
+                    }
+                    TextButton(onClick = {
+                        KugouApi.logout()
+                        kugouLoggedIn = false
+                        kugouName = ""
+                        kugouAvatar = ""
+                        kugouVip = KugouVipInfo()
+                        nav.navigate(Routes.loginSource(Source.KUGOU)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
                     TextButton(onClick = {
                         KugouApi.logout()
                         kugouLoggedIn = false
@@ -256,6 +274,13 @@ internal fun AccountsPane(nav: NavController) {
                         biliLoggedIn = false
                         biliName = ""
                         biliAvatar = ""
+                        nav.navigate(Routes.loginSource(Source.BILIBILI)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
+                    TextButton(onClick = {
+                        BiliApi.logout()
+                        biliLoggedIn = false
+                        biliName = ""
+                        biliAvatar = ""
                     }) { Text(stringResource(R.string.min_sign_out), color = MaterialTheme.colorScheme.error) }
                 } else {
                     FilledTonalButton(onClick = {
@@ -278,6 +303,12 @@ internal fun AccountsPane(nav: NavController) {
             },
             actions = {
                 if (qqLoggedIn) {
+                    TextButton(onClick = {
+                        store.clearSession(Source.QQ)
+                        qqLoggedIn = false
+                        qqName = ""
+                        nav.navigate(Routes.loginSource(Source.QQ)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
                     TextButton(onClick = {
                         store.clearSession(Source.QQ)
                         qqLoggedIn = false
@@ -308,6 +339,12 @@ internal fun AccountsPane(nav: NavController) {
                         store.clearSession(Source.KUWO)
                         kuwoLoggedIn = false
                         kuwoName = ""
+                        nav.navigate(Routes.loginSource(Source.KUWO)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
+                    TextButton(onClick = {
+                        store.clearSession(Source.KUWO)
+                        kuwoLoggedIn = false
+                        kuwoName = ""
                     }) { Text(stringResource(R.string.min_sign_out), color = MaterialTheme.colorScheme.error) }
                 } else {
                     FilledTonalButton(onClick = {
@@ -330,6 +367,11 @@ internal fun AccountsPane(nav: NavController) {
             },
             actions = {
                 if (youtubeLoggedIn) {
+                    TextButton(onClick = {
+                        YouTubeApi.logout()
+                        youtubeLoggedIn = false
+                        nav.navigate(Routes.loginSource(Source.YOUTUBE)) { launchSingleTop = true }
+                    }) { Text(stringResource(R.string.min_switch_account)) }
                     TextButton(onClick = {
                         YouTubeApi.logout()
                         youtubeLoggedIn = false
@@ -440,6 +482,7 @@ internal fun PlaylistCard(p: Playlist, modifier: Modifier = Modifier, onClick: (
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AccountCard(
     title: String,
@@ -518,10 +561,10 @@ private fun AccountCard(
                 }
             }
             Spacer(Modifier.size(12.dp))
-            Row(
+            FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 actions()
             }

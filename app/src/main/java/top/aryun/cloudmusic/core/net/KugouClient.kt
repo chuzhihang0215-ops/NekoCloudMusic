@@ -20,6 +20,7 @@ import top.aryun.cloudmusic.util.JsonUtil
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.util.readBytesLimited
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
@@ -423,6 +424,138 @@ class KugouClient(private val context: Context) {
             },
             method = "POST",
             headers = mapOf("x-router" to "usercenter.kugou.com"),
+        )
+    }
+
+    /** 听歌等级 / 累计时长（概念版 v2/lite 协议）。 */
+    suspend fun userGradeInfo(): KugouResponse {
+        val now = System.currentTimeMillis() / 1000
+        val userid = jar["userid"].orEmpty().toLongOrNull() ?: 0L
+        val mid = jar["KUGOU_API_MID"].orEmpty().ifBlank { "-" }
+        val uuid = jar["KUGOU_API_GUID"].orEmpty().ifBlank { "-" }
+        val dfid = jar["dfid"].orEmpty().ifBlank { "-" }
+        val p = KugouCrypto.rsaEncryptRaw(
+            JsonUtil.toJson(
+                linkedMapOf<String, Any?>("clienttime" to now, "userid" to userid),
+            ).toByteArray(Charsets.UTF_8),
+        ).uppercase()
+        val key = KugouCrypto.md5(
+            "${KugouCrypto.APP_ID}${KugouCrypto.ANDROID_SALT}${KugouCrypto.CLIENT_VERSION}$now",
+        )
+        val body = JSONObject().apply {
+            put("mid", mid)
+            put("type", 1)
+            put("uuid", uuid)
+            put("userid", userid)
+            put("p", p)
+            put("appid", KugouCrypto.APP_ID.toString())
+            put("clientver", KugouCrypto.CLIENT_VERSION.toString())
+            put("clienttime", now)
+            put("key", key)
+        }
+        val thash = String.format("%07x", now and 0x0FFF_FFFFL)
+        return execute(
+            path = "/v2/get_grade_info",
+            params = mapOf("dfid" to dfid),
+            data = body.toString(),
+            method = "POST",
+            baseUrl = "http://userinfo.user.kugou.com",
+            headers = mapOf(
+                "Content-Type" to "text/plain; charset=ISO-8859-1",
+                "User-Agent" to "Android15-1070-11440-201-0-get_user_grade_info-wifi",
+                "KG-THash" to thash,
+                "KG-Rec" to "1",
+                "KG-RC" to "1",
+            ),
+            includeDefaults = false,
+            signRequest = false,
+        )
+    }
+
+    /** 当前账号的登录设备列表。 */
+    suspend fun loginDevices(): KugouResponse {
+        val now = System.currentTimeMillis()
+        val userid = jar["userid"].orEmpty().toLongOrNull() ?: 0L
+        val token = jar["token"].orEmpty()
+        val tempKey = UUID.randomUUID().toString().replace("-", "").take(16)
+        val pkPlain = JsonUtil.toJson(
+            linkedMapOf<String, Any?>("clienttime_ms" to now, "key" to tempKey),
+        )
+        val paramsPlain = JsonUtil.toJson(linkedMapOf<String, Any?>("token" to token))
+        return execute(
+            path = "/v2/get_dev",
+            params = emptyMap(),
+            data = JSONObject().apply {
+                put("plat", 1)
+                put("userid", userid)
+                put("clienttime_ms", now)
+                put("pk", KugouCrypto.rsaEncryptRaw(pkPlain.toByteArray(Charsets.UTF_8)).uppercase())
+                put("params", KugouCrypto.aesEncryptHexWithTempKey(paramsPlain, tempKey))
+            },
+            method = "POST",
+            baseUrl = "https://userinfoservice.kugou.com",
+        )
+    }
+
+    /** 内容黑名单列表（label: song / singer）。 */
+    suspend fun blacklistList(label: String, page: Int = 1, pagesize: Int = 30): KugouResponse {
+        val now = System.currentTimeMillis() / 1000
+        val token = jar["token"].orEmpty()
+        val userid = jar["userid"].orEmpty().toLongOrNull() ?: 0L
+        val safeLabel = if (label == "singer") "singer" else "song"
+        val p = KugouCrypto.rsaEncryptRaw(
+            JsonUtil.toJson(
+                linkedMapOf<String, Any?>("clienttime" to now, "token" to token),
+            ).toByteArray(Charsets.UTF_8),
+        )
+        return execute(
+            path = "/v2/get_list_items",
+            params = emptyMap(),
+            data = JSONObject().apply {
+                put("userid", userid)
+                put("source", if (safeLabel == "singer") 4 else 3)
+                put("label", safeLabel)
+                put("p", p)
+                put("page", page.coerceAtLeast(1))
+                put("pagesize", pagesize.coerceIn(1, 500))
+            },
+            method = "POST",
+            baseUrl = "https://relationuser.kugou.com",
+            headers = mapOf("KG-TID" to "473"),
+        )
+    }
+
+    /** 听歌偏好（性别 / 年龄段 / 语言 / 风格等）。 */
+    suspend fun userPreference(): KugouResponse {
+        val now = System.currentTimeMillis() / 1000
+        val userid = jar["userid"].orEmpty().toLongOrNull() ?: 0L
+        val token = jar["token"].orEmpty()
+        val mid = jar["KUGOU_API_MID"].orEmpty().ifBlank { "-" }
+        val dfid = jar["dfid"].orEmpty().ifBlank { "-" }
+        val uuid = jar["KUGOU_API_GUID"].orEmpty().ifBlank { "-" }
+        val tempKey = UUID.randomUUID().toString().replace("-", "").take(16)
+        val pPlain = JsonUtil.toJson(
+            linkedMapOf<String, Any?>("key" to tempKey, "clienttime" to now.toString()),
+        )
+        val paramsPlain = JsonUtil.toJson(linkedMapOf<String, Any?>("token" to token))
+        return execute(
+            path = "/userpreferservice/v1/get_user_conf",
+            params = mapOf(
+                "appid" to KugouCrypto.APP_ID,
+                "clientver" to KugouCrypto.CLIENT_VERSION,
+                "clienttime" to now,
+                "mid" to mid,
+                "dfid" to dfid,
+                "uuid" to uuid,
+            ),
+            data = JSONObject().apply {
+                put("plat", 1)
+                put("userid", userid)
+                put("p", KugouCrypto.rsaEncryptPkcs1(pPlain.toByteArray(Charsets.UTF_8)))
+                put("params", KugouCrypto.aesEncryptHexWithTempKey(paramsPlain, tempKey))
+            },
+            method = "POST",
+            includeDefaults = false,
         )
     }
 

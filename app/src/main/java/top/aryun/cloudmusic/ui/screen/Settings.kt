@@ -131,6 +131,13 @@ private val appearances = listOf(
     Appearance(AppTheme.DARK, R.string.set_theme_dark),
 )
 
+/** 播放页样式：id 与 SessionStore.playerStyle 一致。 */
+private val playerStyleOptions = listOf(
+    ChipOption("classic", R.string.set_player_style_classic),
+    ChipOption("immersive", R.string.set_player_style_immersive),
+    ChipOption("apple", R.string.set_player_style_apple),
+)
+
 /** 屏幕方向：手机想用平板那样的横屏排版、平板想锁竖屏，都从这里切。 */
 private val orientationOptions = listOf(
     ChipOption("auto", R.string.set_auto),
@@ -249,11 +256,11 @@ private val settingsGroupTitles = listOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(nav: NavController) {
+fun SettingsScreen(nav: NavController, initialSection: String? = null) {
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
 
     // 存 name 而不是枚举本身，rememberSaveable 对枚举的可保存性没有保证
-    var sectionName by rememberSaveable { mutableStateOf<String?>(null) }
+    var sectionName by rememberSaveable { mutableStateOf<String?>(initialSection) }
     val section = sectionName?.let { name -> SettingSection.values().firstOrNull { it.name == name } }
 
     if (section == null) {
@@ -461,7 +468,7 @@ private fun SettingsDetail(
             when (section) {
                 SettingSection.ACCOUNTS -> AccountsPane(nav)
                 SettingSection.THEME -> ThemeSection()
-                SettingSection.QUALITY -> QualitySection()
+                SettingSection.QUALITY -> QualitySection(nav)
                 SettingSection.PLAYBACK -> PlaybackSection()
                 SettingSection.LYRICS -> LyricsSection()
                 SettingSection.CACHE -> CacheSection()
@@ -484,6 +491,9 @@ private fun ThemeSection() {
     var language by remember { mutableStateOf(store.language) }
     var uiScale by remember { mutableStateOf(AppTheme.uiScale) }
     var fontScale by remember { mutableStateOf(AppTheme.fontScale) }
+    var playerStyle by remember { mutableStateOf(store.playerStyle) }
+    var playerCoverAnimation by remember { mutableStateOf(store.playerCoverAnimation) }
+    var playerBackdropBlur by remember { mutableStateOf(store.playerBackdropBlur) }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -613,6 +623,52 @@ private fun ThemeSection() {
         }
     }
 
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SectionIntro(
+                stringResource(R.string.set_player_style_title),
+                stringResource(R.string.set_player_style_desc),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                playerStyleOptions.forEach { option ->
+                    FilterChip(
+                        selected = playerStyle == option.id,
+                        onClick = {
+                            playerStyle = option.id
+                            store.playerStyle = option.id
+                        },
+                        label = { Text(stringResource(option.label), color = textColor) },
+                    )
+                }
+            }
+            SwitchRow(
+                title = R.string.set_player_cover_animation,
+                desc = R.string.set_player_cover_animation_desc,
+                checked = playerCoverAnimation,
+                textColor = textColor,
+                onCheckedChange = {
+                    playerCoverAnimation = it
+                    store.playerCoverAnimation = it
+                },
+            )
+            SwitchRow(
+                title = R.string.set_player_backdrop_blur,
+                desc = R.string.set_player_backdrop_blur_desc,
+                checked = playerBackdropBlur,
+                textColor = textColor,
+                onCheckedChange = {
+                    playerBackdropBlur = it
+                    store.playerBackdropBlur = it
+                },
+            )
+        }
+    }
+
     // 底栏净化：与主题同页，开关即时生效；App 根会监听 navSettingsRevision 重排底栏。
     var hideHome by remember { mutableStateOf(store.hideNavHome) }
     var hideSearch by remember { mutableStateOf(store.hideNavSearch) }
@@ -655,7 +711,7 @@ private fun ThemeSection() {
 }
 
 @Composable
-private fun QualitySection() {
+private fun QualitySection(nav: NavController) {
     val store = AppGraph.store
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -665,6 +721,9 @@ private fun QualitySection() {
     var quality by remember { mutableStateOf(store.playQuality) }
     var kugouQuality by remember { mutableStateOf(store.kugouQuality) }
     var biliQuality by remember { mutableStateOf(store.biliQuality) }
+    var effectNetease by remember { mutableStateOf(store.effectEnabled(Source.NETEASE)) }
+    var effectKugou by remember { mutableStateOf(store.effectEnabled(Source.KUGOU)) }
+    var effectBili by remember { mutableStateOf(store.effectEnabled(Source.BILIBILI)) }
 
     fun applyQualityTip(label: String, q: Quality) {
         tip = context.getString(R.string.set_quality_tip_switching, context.getString(q.label))
@@ -711,6 +770,61 @@ private fun QualitySection() {
             }
         }
     }
+
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SectionIntro(
+                stringResource(R.string.set_effect_title),
+                stringResource(R.string.set_effect_desc),
+            )
+            Text(
+                stringResource(R.string.set_effect_desc),
+                Modifier.padding(horizontal = 18.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = textColor.copy(alpha = 0.75f),
+            )
+            SwitchRow(
+                title = R.string.set_src_netease_music,
+                desc = R.string.set_effect_netease_desc,
+                checked = effectNetease,
+                textColor = textColor,
+                onCheckedChange = {
+                    effectNetease = it
+                    store.setEffect(Source.NETEASE, it)
+                    PlayerController.refreshAudioEffect()
+                },
+            )
+            SwitchRow(
+                title = R.string.set_src_kugou_music,
+                desc = R.string.set_effect_kugou_desc,
+                checked = effectKugou,
+                textColor = textColor,
+                onCheckedChange = {
+                    effectKugou = it
+                    store.setEffect(Source.KUGOU, it)
+                    PlayerController.refreshAudioEffect()
+                },
+            )
+            SwitchRow(
+                title = R.string.set_src_bilibili,
+                desc = R.string.set_effect_bilibili_desc,
+                checked = effectBili,
+                textColor = textColor,
+                onCheckedChange = {
+                    effectBili = it
+                    store.setEffect(Source.BILIBILI, it)
+                    PlayerController.refreshAudioEffect()
+                },
+            )
+        }
+    }
+
+    FilledTonalButton(
+        onClick = { nav.navigate(Routes.AUDIO_EFFECTS) },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.set_audio_effects_open))
+    }
 }
 
 @Composable
@@ -724,9 +838,6 @@ private fun PlaybackSection() {
     var autoSourceFallback by remember { mutableStateOf(store.autoSourceFallback) }
     var metadataFollow by remember { mutableStateOf(store.metadataFollow) }
     var lyricFind by remember { mutableStateOf(store.lyricFind) }
-    var effectNetease by remember { mutableStateOf(store.effectEnabled(Source.NETEASE)) }
-    var effectKugou by remember { mutableStateOf(store.effectEnabled(Source.KUGOU)) }
-    var effectBili by remember { mutableStateOf(store.effectEnabled(Source.BILIBILI)) }
     var longWarn by remember { mutableStateOf(store.durationWarnEnabled) }
     var longMinutes by remember { mutableStateOf(store.durationWarnMinutes) }
     var kugouAutoClaim by remember { mutableStateOf(store.kugouAutoClaimVip) }
@@ -842,54 +953,6 @@ private fun PlaybackSection() {
                     )
                 }
             }
-        }
-    }
-
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SectionIntro(
-                stringResource(R.string.set_effect_title),
-                stringResource(R.string.set_effect_desc),
-            )
-            Text(
-                stringResource(R.string.set_effect_desc),
-                Modifier.padding(horizontal = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.75f),
-            )
-            SwitchRow(
-                title = R.string.set_src_netease_music,
-                desc = R.string.set_effect_netease_desc,
-                checked = effectNetease,
-                textColor = textColor,
-                onCheckedChange = {
-                    effectNetease = it
-                    store.setEffect(Source.NETEASE, it)
-                    PlayerController.refreshAudioEffect()
-                },
-            )
-            SwitchRow(
-                title = R.string.set_src_kugou_music,
-                desc = R.string.set_effect_kugou_desc,
-                checked = effectKugou,
-                textColor = textColor,
-                onCheckedChange = {
-                    effectKugou = it
-                    store.setEffect(Source.KUGOU, it)
-                    PlayerController.refreshAudioEffect()
-                },
-            )
-            SwitchRow(
-                title = R.string.set_src_bilibili,
-                desc = R.string.set_effect_bilibili_desc,
-                checked = effectBili,
-                textColor = textColor,
-                onCheckedChange = {
-                    effectBili = it
-                    store.setEffect(Source.BILIBILI, it)
-                    PlayerController.refreshAudioEffect()
-                },
-            )
         }
     }
 
@@ -1122,6 +1185,43 @@ private fun LyricsSection() {
                     style.save(store)
                 },
             )
+        }
+    }
+
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SectionIntro(
+                stringResource(R.string.set_lyric_animation_title),
+                stringResource(R.string.set_lyric_animation_desc),
+            )
+            SwitchRow(
+                title = R.string.set_lyric_animate_title,
+                desc = R.string.set_lyric_animate_desc,
+                checked = style.animate,
+                textColor = textColor,
+                onCheckedChange = {
+                    style = style.copy(animate = it)
+                    style.save(store)
+                },
+            )
+            StyleSlider(
+                label = stringResource(R.string.set_lyric_nonactive_alpha),
+                valueLabel = stringResource(R.string.set_percent, "${(style.nonActiveAlpha * 100).toInt()}"),
+                value = style.nonActiveAlpha,
+                range = 0.2f..1f,
+            ) {
+                style = style.copy(nonActiveAlpha = it)
+                style.save(store)
+            }
+            StyleSlider(
+                label = stringResource(R.string.set_lyric_active_scale),
+                valueLabel = stringResource(R.string.set_percent, "${(style.activeScale * 100).toInt()}"),
+                value = style.activeScale,
+                range = 0.9f..1.4f,
+            ) {
+                style = style.copy(activeScale = it)
+                style.save(store)
+            }
         }
     }
 }
@@ -1751,6 +1851,7 @@ private fun AboutSection() {
 
     // 版本更新内容：每次进「关于」都自动弹一次，不给「不再提示」
     var showChangelog by remember { mutableStateOf(true) }
+    var updateReminder by remember { mutableStateOf(AppGraph.store.updateReminderEnabled) }
     if (showChangelog) ChangelogDialog(onDismiss = { showChangelog = false })
 
     // 版本号末尾的 beta 之类标记单独排成斜体，正文部分保持常规字重
@@ -1798,6 +1899,21 @@ private fun AboutSection() {
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
                 )
             }
+        }
+    }
+
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SwitchRow(
+                title = R.string.set_update_reminder,
+                desc = R.string.set_update_reminder_desc,
+                checked = updateReminder,
+                textColor = textColor,
+                onCheckedChange = {
+                    updateReminder = it
+                    AppGraph.store.updateReminderEnabled = it
+                },
+            )
         }
     }
 

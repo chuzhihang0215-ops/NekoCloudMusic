@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- 曲库 → 本地 →「扫描歌曲」：列出手机里已有的音乐（Android 13+ 用 READ_MEDIA_AUDIO，
          更老的系统用 READ_EXTERNAL_STORAGE，故给它一个 32 的上限避免在新系统上多余申请） -->
@@ -31,6 +32,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.CloudMusic"
         android:usesCleartextTraffic="true"
         tools:targetApi="34">

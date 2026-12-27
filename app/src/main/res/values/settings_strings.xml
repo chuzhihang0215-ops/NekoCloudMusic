@@ -83,6 +83,15 @@
     <!-- 主题：外观模式 -->
     <string name="set_theme_light">白天</string>
     <string name="set_theme_dark">黑夜</string>
+    <string name="set_player_style_title">播放页样式</string>
+    <string name="set_player_style_desc">播放页的背景模糊、封面圆角与顶部布局风格</string>
+    <string name="set_player_style_classic">经典</string>
+    <string name="set_player_style_immersive">沉浸</string>
+    <string name="set_player_style_apple">Apple Music</string>
+    <string name="set_player_cover_animation">封面翻转动画</string>
+    <string name="set_player_cover_animation_desc">切歌时封面做纵向翻转交叉淡入</string>
+    <string name="set_player_backdrop_blur">播放页背景模糊</string>
+    <string name="set_player_backdrop_blur_desc">关闭后背景封面更清晰、文字对比更强</string>
     <string name="set_appearance_title">外观模式</string>
     <string name="set_appearance_desc">白天 / 黑夜可随时切换，也可跟随手机的深色模式</string>
 
@@ -155,6 +164,32 @@
     <string name="set_effect_netease_desc">播放网易云歌曲时对低频做增益</string>
     <string name="set_effect_kugou_desc">播放酷狗歌曲时对低频做增益</string>
     <string name="set_effect_bilibili_desc">播放 B 站音频时对低频做增益</string>
+    <string name="set_audio_effects_title">音效与均衡器</string>
+    <string name="set_audio_effects_desc">均衡器预设、低频增强、环绕声和混响；部分机型可能不支持。</string>
+    <string name="set_audio_effects_open">打开音效与均衡器</string>
+    <string name="set_eq_title">均衡器</string>
+    <string name="set_eq_enabled">启用均衡器</string>
+    <string name="set_eq_enabled_desc">按下方预设调整各频段增益</string>
+    <string name="set_eq_preset">均衡器预设</string>
+    <string name="set_bass_boost">低频增强</string>
+    <string name="set_bass_boost_desc">0 为关闭，向右增强低音</string>
+    <string name="set_virtualizer">环绕声</string>
+    <string name="set_virtualizer_desc">0 为关闭，向右增强空间感</string>
+    <string name="set_reverb">混响</string>
+    <string name="set_reverb_none">关闭</string>
+    <string name="set_reverb_small">小房间</string>
+    <string name="set_reverb_medium">中房间</string>
+    <string name="set_reverb_large">大房间</string>
+    <string name="set_audio_effects_reset">恢复默认</string>
+    <string name="eq_preset_normal">正常</string>
+    <string name="eq_preset_pop">流行</string>
+    <string name="eq_preset_rock">摇滚</string>
+    <string name="eq_preset_jazz">爵士</string>
+    <string name="eq_preset_classical">古典</string>
+    <string name="eq_preset_bass">重低音</string>
+    <string name="eq_preset_treble">高音增强</string>
+    <string name="eq_preset_vocal">人声</string>
+    <string name="eq_preset_electronic">电子</string>
 
     <!-- 歌词 -->
     <string name="set_lyric_style_title">歌词样式</string>
@@ -162,6 +197,12 @@
     <string name="set_lyric_wave">弯曲程度</string>
     <string name="set_lyric_glow">光亮程度</string>
     <string name="set_restore_default">恢复默认</string>
+    <string name="set_lyric_animation_title">歌词动画</string>
+    <string name="set_lyric_animation_desc">当前行放大、非当前行压暗与切行的平滑过渡</string>
+    <string name="set_lyric_animate_title">逐行动画</string>
+    <string name="set_lyric_animate_desc">切换歌词时平滑放大当前行并压暗其它行</string>
+    <string name="set_lyric_nonactive_alpha">非当前行透明度</string>
+    <string name="set_lyric_active_scale">当前行放大</string>
     <string name="set_lyric_behavior_title">歌词行为</string>
     <string name="set_autoscroll_title">自动滚动</string>
     <string name="set_autoscroll_desc">播放时歌词跟随进度自动滚动</string>
@@ -214,7 +255,16 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 修复曲库→歌单详情只加载第一页的问题：网易云 / 酷狗 / B站歌单现在滚到底会自动继续加载全部歌曲\n2. 之前 142 首只显示 50 首、173 首只显示 100 首、182 首只显示 19 首，都是自动续页只检查了一次导致的，现已修复</string>
+    <string name="set_changelog_body">1. 设置 → 音质：原来的音效移到音质页，新增均衡器预设、低频增强、环绕声、混响（部分机型可能不支持）
+2. 设置 → 歌词：新增逐行动画、非当前行透明度、当前行放大；当前行放大与压暗会平滑过渡
+3. 设置 → 主题：新增播放页样式（经典 / 沉浸 / Apple Music）、封面翻转动画、播放页背景模糊
+4. 播放页右上角菜单：新增 MV、专辑、歌手、歌谱、音效、定时关闭、界面设置、投屏与输出；音质里的酷狗档位可直接切换
+5. 播放页新增切歌封面 3D 翻转动画，支持点击封面后的按压反馈
+6. 新版本提醒：启动后自动检查 GitHub Releases，有新版本时弹窗；没问题 = 软件内下载并拉起安装，下次吧 = 稍后，本次不再打扰，不再提醒 = 关闭自动检查
+7. 设置 → 账号 → 我的：酷狗听歌等级、累计时长进度条、畅听会员 / 概念版 VIP、登录设备、黑名单、听歌偏好、本地年度总结、账号管理与切换新账号
+8. 网易云 / 酷狗 / B站 / QQ 音乐 / 酷我 / YouTube 账号卡片全部增加「切换账号」
+9. 新手引导点击「开始使用」新增缩放淡出动画和参考 NeriPlayer 的彩带庆祝动画
+10. 页面导航新增过渡动画，并开启系统预测性返回</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

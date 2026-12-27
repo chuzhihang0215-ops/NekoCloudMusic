@@ -77,6 +77,8 @@ object PlayerController {
     private val pendingQueue = ArrayList<Song>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var positionJob: Job? = null
+    private var sleepTimerJob: Job? = null
+    private var sleepTimerDeadlineMs: Long = 0L
     private var resolvingIndex = -1
 
     /** 已成功写入播放 URL 的曲目（跨源唯一键 → 已解析直链）。 */
@@ -927,6 +929,33 @@ object PlayerController {
             c.pause()
         }
         if (forcePersist) persistProgress(force = true)
+    }
+
+    /** 定时关闭：到点暂停播放。再次调用会覆盖上一次定时。 */
+    fun scheduleSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        if (minutes <= 0) return
+        val delayMs = minutes * 60_000L
+        sleepTimerDeadlineMs = System.currentTimeMillis() + delayMs
+        sleepTimerJob = scope.launch {
+            delay(delayMs)
+            sleepTimerDeadlineMs = 0L
+            sleepTimerJob = null
+            runCatching { pause() }
+        }
+    }
+
+    /** 取消定时关闭。 */
+    fun cancelSleepTimer() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        sleepTimerDeadlineMs = 0L
+    }
+
+    /** 距离定时关闭还剩多少毫秒；未设置返回 0。 */
+    fun sleepTimerRemainingMs(): Long {
+        val remain = sleepTimerDeadlineMs - System.currentTimeMillis()
+        return remain.coerceAtLeast(0L)
     }
 
     /** 播放服务断开后重连：重建队列（服务内为空时）并按当前进度继续播放。 */

@@ -80,6 +80,15 @@
     <!-- 主题：外观模式 -->
     <string name="set_theme_light">ライト</string>
     <string name="set_theme_dark">ダーク</string>
+    <string name="set_player_style_title">再生画面スタイル</string>
+    <string name="set_player_style_desc">再生画面の背景ぼかし、カバー角丸、上部レイアウトのスタイル</string>
+    <string name="set_player_style_classic">クラシック</string>
+    <string name="set_player_style_immersive">没入型</string>
+    <string name="set_player_style_apple">Apple Music</string>
+    <string name="set_player_cover_animation">カバー反転アニメーション</string>
+    <string name="set_player_cover_animation_desc">曲を切り替えるときにカバーを縦方向に反転してクロスフェードします</string>
+    <string name="set_player_backdrop_blur">再生画面の背景ぼかし</string>
+    <string name="set_player_backdrop_blur_desc">オフにすると背景カバーがはっきりし、文字のコントラストが上がります</string>
     <string name="set_appearance_title">外観モード</string>
     <string name="set_appearance_desc">ライト / ダークをいつでも切り替え、端末のダークモードに従うこともできます</string>
 
@@ -152,6 +161,32 @@
     <string name="set_effect_netease_desc">NetEase の曲を再生するときに低域をブースト</string>
     <string name="set_effect_kugou_desc">Kugou の曲を再生するときに低域をブースト</string>
     <string name="set_effect_bilibili_desc">bilibili の音声を再生するときに低域をブースト</string>
+    <string name="set_audio_effects_title">サウンドエフェクトとイコライザー</string>
+    <string name="set_audio_effects_desc">イコライザープリセット、低音ブースト、仮想サラウンド、リバーブ。端末によっては利用できない場合があります。</string>
+    <string name="set_audio_effects_open">サウンドエフェクトとイコライザーを開く</string>
+    <string name="set_eq_title">イコライザー</string>
+    <string name="set_eq_enabled">イコライザーを有効にする</string>
+    <string name="set_eq_enabled_desc">下のプリセットで各帯域のゲインを調整します</string>
+    <string name="set_eq_preset">イコライザープリセット</string>
+    <string name="set_bass_boost">低音ブースト</string>
+    <string name="set_bass_boost_desc">0 でオフ。右へ動かすと低音を強調します</string>
+    <string name="set_virtualizer">仮想サラウンド</string>
+    <string name="set_virtualizer_desc">0 でオフ。右へ動かすと広がりが強くなります</string>
+    <string name="set_reverb">リバーブ</string>
+    <string name="set_reverb_none">オフ</string>
+    <string name="set_reverb_small">小さい部屋</string>
+    <string name="set_reverb_medium">中くらいの部屋</string>
+    <string name="set_reverb_large">大きい部屋</string>
+    <string name="set_audio_effects_reset">初期設定に戻す</string>
+    <string name="eq_preset_normal">標準</string>
+    <string name="eq_preset_pop">ポップ</string>
+    <string name="eq_preset_rock">ロック</string>
+    <string name="eq_preset_jazz">ジャズ</string>
+    <string name="eq_preset_classical">クラシック</string>
+    <string name="eq_preset_bass">重低音</string>
+    <string name="eq_preset_treble">高音強調</string>
+    <string name="eq_preset_vocal">ボーカル</string>
+    <string name="eq_preset_electronic">エレクトロニック</string>
 
     <!-- 歌词 -->
     <string name="set_lyric_style_title">歌詞スタイル</string>
@@ -159,6 +194,12 @@
     <string name="set_lyric_wave">波の強さ</string>
     <string name="set_lyric_glow">光の強さ</string>
     <string name="set_restore_default">初期値に戻す</string>
+    <string name="set_lyric_animation_title">歌詞アニメーション</string>
+    <string name="set_lyric_animation_desc">現在行の拡大、他の行の減光、行切り替えの滑らかな遷移</string>
+    <string name="set_lyric_animate_title">行ごとのアニメーション</string>
+    <string name="set_lyric_animate_desc">歌詞の切り替え時に現在行を滑らかに拡大し、他の行を暗くします</string>
+    <string name="set_lyric_nonactive_alpha">現在行以外の不透明度</string>
+    <string name="set_lyric_active_scale">現在行の拡大率</string>
     <string name="set_lyric_behavior_title">歌詞の挙動</string>
     <string name="set_autoscroll_title">自動スクロール</string>
     <string name="set_autoscroll_desc">再生に合わせて歌詞が自動でスクロールします</string>
@@ -211,7 +252,16 @@
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. ライブラリのプレイリスト詳細が最初のページしか読み込まない問題を修正：NetEase / Kugou / bilibili のプレイリストは一番下までスクロールすると続きを自動読み込みします\n2. 142 曲が 50 曲、173 曲が 100 曲、182 曲が 19 曲しか表示されない問題は、自動続き読み込みの確認が一度しか行われていなかったためで、今回修正しました</string>
+    <string name="set_changelog_body">1. 設定 → 音質：従来のサウンドエフェクトを移設し、イコライザープリセット、低音ブースト、仮想サラウンド、リバーブを追加（端末により非対応の場合あり）
+2. 設定 → 歌詞：行ごとのアニメーション、現在行以外の不透明度、現在行の拡大を追加
+3. 設定 → テーマ：再生画面スタイル（クラシック / 没入型 / Apple Music）、カバー反転、背景ぼかしを追加
+4. 再生画面のメニュー：MV、アルバム、アーティスト、歌詞、サウンドエフェクト、スリープタイマー、表示設定、キャストと出力を追加
+5. 曲切り替え時にカバーが 3D 反転するアニメーションを追加
+6. 新バージョン通知：起動後に GitHub Releases を確認し、更新があればダイアログを表示。問題ない = アプリ内ダウンロード、後で = 今回はスキップ、今後通知しない = 自動確認を停止
+7. 設定 → アカウント → マイページ：Kugou のリスニングレベル、累計時間の進捗、TVIP / コンセプト VIP、ログイン端末、ブラックリスト、嗜好、ローカル年間まとめ、アカウント管理と切替
+8. 全音源のアカウントカードに「アカウント切替」を追加
+9. 初回ガイドの「開始する」に拡大・フェードと NeriPlayer 風の紙吹雪アニメーションを追加
+10. ページ遷移アニメーションと予測型戻るを有効化</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>

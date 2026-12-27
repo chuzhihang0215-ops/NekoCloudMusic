@@ -39,6 +39,31 @@
     <string name="pl_comment">评论</string>
     <string name="pl_comment_unavailable">暂未找到这首歌的评论</string>
     <string name="pl_more">更多</string>
+    <string name="pl_searching">正在搜索…</string>
+    <string name="pl_output_default">系统默认</string>
+    <string name="pl_output_devices">可用输出设备</string>
+    <string name="pl_output_hint">输出设备由系统自动选择，可在系统设置中切换蓝牙 / 有线设备。</string>
+    <string name="pl_output_unknown_device">音频设备</string>
+    <string name="pl_mv">MV</string>
+    <string name="pl_album">专辑</string>
+    <string name="pl_artist">歌手</string>
+    <string name="pl_score">歌谱</string>
+    <string name="pl_sound_effect">音效</string>
+    <string name="pl_sleep_timer">定时关闭</string>
+    <string name="pl_interface_settings">界面设置</string>
+    <string name="pl_cast_output">投屏与输出</string>
+    <string name="pl_mv_search_title">搜索 MV</string>
+    <string name="pl_mv_search_empty">没有找到相关视频</string>
+    <string name="pl_album_not_found">没有找到相关专辑</string>
+    <string name="pl_sleep_timer_minutes">%1$d 分钟后关闭</string>
+    <string name="pl_sleep_timer_off">关闭定时</string>
+    <string name="pl_sleep_timer_active">已设置定时：%1$d 分钟后关闭</string>
+    <string name="pl_cast_title">投屏与输出</string>
+    <string name="pl_output_current">当前输出：%1$s</string>
+    <string name="pl_output_settings">系统音频输出设置</string>
+    <string name="pl_cast_dlna">DLNA 投屏</string>
+    <string name="pl_cast_system">系统投屏设置</string>
+    <string name="pl_cast_unavailable">当前版本暂不支持 DLNA 投屏</string>
 
     <!-- B 站投稿：打开方式 -->
     <string name="pl_open_post_title">打开投稿</string>

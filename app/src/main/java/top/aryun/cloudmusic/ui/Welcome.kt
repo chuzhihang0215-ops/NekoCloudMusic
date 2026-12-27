@@ -1,7 +1,20 @@
 package top.aryun.cloudmusic.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,17 +43,37 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.ui.components.labelText
@@ -52,7 +85,36 @@ private const val WELCOME_PAGES = 3
 fun WelcomeScreen(onDone: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { WELCOME_PAGES })
     val scope = rememberCoroutineScope()
+    var exiting by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
+    val finish = { exiting = true }
+    LaunchedEffect(finishing) {
+        if (finishing) {
+            delay(900)
+            exiting = true
+        }
+    }
+    LaunchedEffect(exiting) {
+        if (exiting) {
+            delay(280)
+            onDone()
+        }
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val buttonScale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f),
+        label = "welcome-button-scale",
+    )
 
+    Box(Modifier.fillMaxSize()) {
+    AnimatedVisibility(
+        visible = !exiting,
+        enter = fadeIn(tween(380)) + scaleIn(initialScale = 0.97f, animationSpec = tween(380)),
+        exit = fadeOut(tween(260)) + scaleOut(targetScale = 0.97f, animationSpec = tween(260)),
+        modifier = Modifier.fillMaxSize(),
+    ) {
     Column(
         Modifier
             .fillMaxSize()
@@ -66,7 +128,7 @@ fun WelcomeScreen(onDone: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = onDone) {
+            TextButton(onClick = finish) {
                 Text(stringResource(R.string.welcome_skip))
             }
         }
@@ -102,14 +164,19 @@ fun WelcomeScreen(onDone: () -> Unit) {
         Button(
             onClick = {
                 if (pagerState.currentPage == WELCOME_PAGES - 1) {
-                    onDone()
+                    finishing = true
                 } else {
                     scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                 }
             },
+            interactionSource = interactionSource,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp),
+                .padding(horizontal = 28.dp)
+                .graphicsLayer {
+                    scaleX = buttonScale
+                    scaleY = buttonScale
+                },
         ) {
             Text(
                 stringResource(
@@ -119,6 +186,9 @@ fun WelcomeScreen(onDone: () -> Unit) {
             )
         }
         Spacer(Modifier.height(28.dp))
+    }
+    }
+    CelebrationBurst(active = finishing || exiting)
     }
 }
 
@@ -201,6 +271,75 @@ private fun WelcomePage(page: Int) {
                 Spacer(Modifier.height(28.dp))
                 WelcomeTitle(stringResource(R.string.welcome_page3_title))
                 WelcomeBody(stringResource(R.string.welcome_page3_desc))
+            }
+        }
+    }
+}
+
+private data class WelcomeConfetti(
+    val angle: Float,
+    val speed: Float,
+    val spin: Float,
+    val width: Float,
+    val height: Float,
+    val colorIndex: Int,
+)
+
+/** 参考 NeriPlayer 的完成页彩带：从底部操作区向上散开再受重力回落。 */
+@Composable
+private fun CelebrationBurst(active: Boolean) {
+    if (!active) return
+    val colors = MaterialTheme.colorScheme
+    val palette = listOf(colors.primary, colors.tertiary, colors.secondary, colors.primaryContainer, colors.error)
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(1150, easing = LinearOutSlowInEasing))
+    }
+    val confetti = remember {
+        val random = Random(seed = 20261121)
+        List(42) {
+            WelcomeConfetti(
+                angle = (-PI.toFloat() * (0.12f + random.nextFloat() * 0.76f)),
+                speed = 0.45f + random.nextFloat() * 0.75f,
+                spin = (random.nextFloat() - 0.5f) * 4f,
+                width = 6f + random.nextFloat() * 8f,
+                height = 10f + random.nextFloat() * 10f,
+                colorIndex = random.nextInt(5),
+            )
+        }
+    }
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .clearAndSetSemantics { },
+    ) {
+        val t = progress.value
+        val center = Offset(size.width / 2f, size.height * 0.88f)
+        val glowRadius = size.maxDimension * (0.15f + 0.55f * t)
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to colors.primary.copy(alpha = 0.28f * (1f - t)),
+                1f to Color.Transparent,
+                center = center,
+                radius = glowRadius,
+            ),
+            radius = glowRadius,
+            center = center,
+        )
+        val travel = 1f - (1f - t) * (1f - t)
+        confetti.forEach { piece ->
+            val distance = piece.speed * size.minDimension * 0.9f * travel
+            val gravity = size.height * 0.32f * t * t
+            val position = center + Offset(cos(piece.angle) * distance, sin(piece.angle) * distance + gravity)
+            val alpha = (1f - t * t).coerceIn(0f, 1f)
+            val pieceSize = Size(piece.width.dp.toPx() * 0.6f, piece.height.dp.toPx() * 0.6f)
+            rotate(degrees = piece.spin * 360f * t, pivot = position) {
+                drawRoundRect(
+                    color = palette[piece.colorIndex].copy(alpha = alpha),
+                    topLeft = position - Offset(pieceSize.width / 2f, pieceSize.height / 2f),
+                    size = pieceSize,
+                    cornerRadius = CornerRadius(2.dp.toPx()),
+                )
             }
         }
     }

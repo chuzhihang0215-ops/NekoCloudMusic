@@ -1,6 +1,11 @@
 package top.aryun.cloudmusic.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,9 +71,12 @@ import top.aryun.cloudmusic.listentogether.ListenTogetherInviteBus
 import top.aryun.cloudmusic.player.PlaybackGate
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.MiniPlayer
+import top.aryun.cloudmusic.ui.components.UpdatePromptHost
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.minutesLabel
+import top.aryun.cloudmusic.ui.screen.AccountCenterScreen
 import top.aryun.cloudmusic.ui.screen.AlbumScreen
+import top.aryun.cloudmusic.ui.screen.AudioEffectsScreen
 import top.aryun.cloudmusic.ui.screen.ArtistScreen
 import top.aryun.cloudmusic.ui.screen.BiliCommentScreen
 import top.aryun.cloudmusic.ui.screen.BiliUpScreen
@@ -100,9 +108,13 @@ object Routes {
     const val DYNAMICS = "dynamics"
     const val PLAYER = "player"
     const val SETTINGS = "settings"
+    const val SETTINGS_SECTION = "settings/{section}"
+    fun settings(section: String) = "settings/$section"
     const val DAILY = "daily"
     const val KUGOU_CLOUD = "kugouCloud"
     const val MV_COLLECTION = "mvCollection"
+    const val AUDIO_EFFECTS = "audioEffects"
+    const val ACCOUNT_CENTER = "accountCenter"
 
     /** 一起听房间页与调试面板。 */
     const val LISTEN_TOGETHER = "listenTogether"
@@ -408,6 +420,26 @@ fun App() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = navStartPadDp.dp, end = navEndPadDp.dp),
+            enterTransition = {
+                if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
+                    fadeIn(tween(180))
+                } else {
+                    fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 }
+                }
+            },
+            exitTransition = {
+                if (initialState.destination.route in topLevel && targetState.destination.route in topLevel) {
+                    fadeOut(tween(160))
+                } else {
+                    fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { -it / 16 }
+                }
+            },
+            popEnterTransition = {
+                fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 12 }
+            },
+            popExitTransition = {
+                fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 16 }
+            },
         ) {
             composable(Routes.HOME) { HomeScreen(nav) }
             composable(Routes.SEARCH) { SearchScreen(nav) }
@@ -415,6 +447,8 @@ fun App() {
             composable(Routes.LIBRARY) { LibraryScreen(nav) }
             composable(Routes.KUGOU_CLOUD) { KugouCloudScreen(nav) }
             composable(Routes.MV_COLLECTION) { MvCollectionScreen(nav) }
+            composable(Routes.AUDIO_EFFECTS) { AudioEffectsScreen(nav) }
+            composable(Routes.ACCOUNT_CENTER) { AccountCenterScreen(nav) }
 
             composable(Routes.DAILY) { DailyScreen(nav) }
             composable(Routes.PLAYLIST) { entry ->
@@ -513,6 +547,9 @@ fun App() {
                 )
             }
             composable(Routes.SETTINGS) { SettingsScreen(nav) }
+            composable(Routes.SETTINGS_SECTION) { entry ->
+                SettingsScreen(nav, initialSection = entry.arguments?.getString("section"))
+            }
             composable(Routes.LISTEN_TOGETHER) { ListenTogetherScreen(nav) }
             composable(Routes.LISTEN_TOGETHER_DEBUG) {
                 ListenTogetherDebugScreen(onBack = { nav.popBackStack() })
@@ -603,6 +640,8 @@ fun App() {
                 }
             }
         }
+
+        UpdatePromptHost()
         }
     }
 }

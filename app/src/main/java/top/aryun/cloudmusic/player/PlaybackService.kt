@@ -2,7 +2,11 @@ package top.aryun.cloudmusic.player
 
 import android.content.Context
 import android.content.Intent
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
+import android.media.audiofx.PresetReverb
+import android.media.audiofx.Virtualizer
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -19,6 +23,7 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.youtube.platform.isYouTubeGoogleVideoHost
+import kotlin.math.roundToInt
 
 /**
  * 播放服务（Media3 MediaSessionService）。
@@ -31,6 +36,11 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var player: ExoPlayer? = null
     private var loudness: LoudnessEnhancer? = null
+    private var equalizer: Equalizer? = null
+    private var bassBoost: BassBoost? = null
+    private var virtualizer: Virtualizer? = null
+    private var reverb: PresetReverb? = null
+    private var effectSessionId: Int = C.AUDIO_SESSION_ID_UNSET
 
     override fun onCreate() {
         super.onCreate()
@@ -90,31 +100,131 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
-    /** 依据当前曲目所属源的开/关设置，切换低频增强音效（媒体会话的音频会话）。 */
+    /**
+     * 依据当前曲目所属源的开/关设置与全局均衡器设置，同步音频效果。
+     * 媒体会话的 audioSessionId 变化时重建 Native 效果器。
+     */
     private fun syncEffect(exo: ExoPlayer) {
         val sid = exo.audioSessionId
         if (sid == C.AUDIO_SESSION_ID_UNSET || sid <= 0) return
+        if (effectSessionId != sid) {
+            releaseGlobalEffects()
+            effectSessionId = sid
+        }
+        val store = AppGraph.store
+        ensureGlobalEffects(sid)
+        equalizer?.let { eq ->
+            runCatching {
+                if (store.eqEnabled) {
+                    val preset = eqPresetById(store.eqPreset)
+                    val range = eq.bandLevelRange
+                    val low = range[0].toInt()
+                    val high = range[1].toInt()
+                    val count = eq.numberOfBands
+                    for (i in 0 until count) {
+                        val hz = eq.getCenterFreq(i.toShort()) / 1000f
+                        val zone = when {
+                            hz < 250f -> 0
+                            hz < 500f -> 1
+                            hz < 2000f -> 2
+                            hz < 6000f -> 3
+                            else -> 4
+                        }
+                        val mb = (preset.bands[zone] * 100f).roundToInt().coerceIn(low, high)
+                        eq.setBandLevel(i.toShort(), mb.toShort())
+                    }
+                    eq.enabled = true
+                } else {
+                    eq.enabled = false
+                }
+            }.onFailure { NPLogger.w("PlaybackService", "均衡器应用失败：${it.message}") }
+        }
+        bassBoost?.let { fx ->
+            runCatching {
+                val strength = (store.bassBoost * 1000f).roundToInt().coerceIn(0, 1000)
+                fx.setStrength(strength.toShort())
+                fx.enabled = store.bassBoost > 0f
+            }.onFailure { NPLogger.w("PlaybackService", "低频增强失败：${it.message}") }
+        }
+        virtualizer?.let { fx ->
+            runCatching {
+                val strength = (store.virtualizer * 1000f).roundToInt().coerceIn(0, 1000)
+                fx.setStrength(strength.toShort())
+                fx.enabled = store.virtualizer > 0f
+            }.onFailure { NPLogger.w("PlaybackService", "环绕声失败：${it.message}") }
+        }
+        reverb?.let { fx ->
+            runCatching {
+                val preset = when (store.reverb) {
+                    "small" -> PresetReverb.PRESET_SMALLROOM
+                    "medium" -> PresetReverb.PRESET_MEDIUMROOM
+                    "large" -> PresetReverb.PRESET_LARGEROOM
+                    else -> PresetReverb.PRESET_NONE
+                }
+                fx.preset = preset
+                fx.enabled = store.reverb != "none"
+            }.onFailure { NPLogger.w("PlaybackService", "混响失败：${it.message}") }
+        }
+
+        // 原有按数据源的低频增强（LoudnessEnhancer）
         val want = runCatching {
             val mediaId = exo.currentMediaItem?.mediaId.orEmpty()
             mediaId.isNotBlank() &&
-                AppGraph.store.effectEnabled(Source.fromId(mediaId.substringBefore(":")))
+                store.effectEnabled(Source.fromId(mediaId.substringBefore(":")))
         }.getOrDefault(false)
         if (want) {
             val cur = loudness
             if (cur != null) {
                 runCatching { cur.setTargetGain(EFFECT_GAIN_mB) }
-                return
+            } else {
+                loudness = runCatching {
+                    LoudnessEnhancer(sid).apply {
+                        setTargetGain(EFFECT_GAIN_mB)
+                        setEnabled(true)
+                    }
+                }.getOrNull()
             }
-            loudness = runCatching {
-                LoudnessEnhancer(sid).apply {
-                    setTargetGain(EFFECT_GAIN_mB)
-                    setEnabled(true)
-                }
-            }.getOrNull()
         } else {
             loudness?.let { runCatching { it.setEnabled(false); it.release() } }
             loudness = null
         }
+    }
+
+    /** 创建全局效果器；某些机型不支持时单个失败不影响其它效果。 */
+    private fun ensureGlobalEffects(sid: Int) {
+        if (equalizer == null) {
+            equalizer = runCatching { Equalizer(0, sid) }.onFailure {
+                NPLogger.w("PlaybackService", "设备不支持均衡器：${it.message}")
+            }.getOrNull()
+        }
+        if (bassBoost == null) {
+            bassBoost = runCatching { BassBoost(0, sid) }.onFailure {
+                NPLogger.w("PlaybackService", "设备不支持 BassBoost：${it.message}")
+            }.getOrNull()
+        }
+        if (virtualizer == null) {
+            virtualizer = runCatching { Virtualizer(0, sid) }.onFailure {
+                NPLogger.w("PlaybackService", "设备不支持 Virtualizer：${it.message}")
+            }.getOrNull()
+        }
+        if (reverb == null) {
+            reverb = runCatching { PresetReverb(0, sid) }.onFailure {
+                NPLogger.w("PlaybackService", "设备不支持 PresetReverb：${it.message}")
+            }.getOrNull()
+        }
+    }
+
+    private fun releaseGlobalEffects() {
+        equalizer?.let { runCatching { it.enabled = false; it.release() } }
+        bassBoost?.let { runCatching { it.enabled = false; it.release() } }
+        virtualizer?.let { runCatching { it.enabled = false; it.release() } }
+        reverb?.let { runCatching { it.enabled = false; it.release() } }
+        equalizer = null
+        bassBoost = null
+        virtualizer = null
+        reverb = null
+        loudness?.let { runCatching { it.enabled = false; it.release() } }
+        loudness = null
     }
 
     /** 设置变化后立即重算音效（不必等播放器事件）。 */
@@ -133,8 +243,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
-        loudness?.let { runCatching { it.setEnabled(false); it.release() } }
-        loudness = null
+        releaseGlobalEffects()
         mediaSession?.run {
             player.release()
             release()
