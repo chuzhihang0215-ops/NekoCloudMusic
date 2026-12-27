@@ -17,6 +17,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.CookieJar
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -340,7 +341,7 @@ object QqLoginBridge {
                         val found = extractCode(bodyText)
                         if (found != null) {
                             logStep("found code in body")
-                            return@runCatching exchangeMusicKey(cookieMap, found))
+                            return@runCatching exchangeMusicKey(cookieMap, found)
                         }
                         logStep("non-redirect body head=" + bodyText.take(200))
                     }
@@ -349,10 +350,10 @@ object QqLoginBridge {
                 if (loc.isBlank()) break
                 extractCode(loc)?.let { code ->
                     logStep("found code in Location at hop=$hops")
-                    return@runCatching exchangeMusicKey(cookieMap, code))
+                    return@runCatching exchangeMusicKey(cookieMap, code)
                 }
                 nextUrl = runCatching {
-                    okhttp3.HttpUrl.get(currentUrl)?.resolve(loc)?.toString()
+                    currentUrl.toHttpUrlOrNull()?.resolve(loc)?.toString()
                 }.getOrNull()
                 if (nextUrl?.contains("graph.qq.com/oauth2.0/login_jump") == true) {
                     logStep("reached login_jump; stop auto-hop and use explicit authorize")
