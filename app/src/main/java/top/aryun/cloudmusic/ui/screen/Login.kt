@@ -321,7 +321,7 @@ private fun QQWebLoginContent(nav: NavController) {
                     Box(
                         modifier = Modifier
                             .size(164.dp)
-                            .background(Color.White, RoundedCornerShape(12.dp))
+                            .background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(12.dp))
                             .padding(8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
