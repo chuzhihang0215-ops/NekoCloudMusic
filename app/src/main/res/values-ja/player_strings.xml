@@ -59,6 +59,21 @@
     <string name="pl_output_settings">システムの音声出力設定</string>
     <string name="pl_cast_dlna">DLNA キャスト</string>
     <string name="pl_cast_system">システムキャスト設定</string>
+    <string name="pl_dlna_title">デバイスへキャスト</string>
+    <string name="pl_dlna_search">DLNA デバイスを検索</string>
+    <string name="pl_dlna_searching">デバイスを検索中…
+同じ Wi-Fi に接続していることを確認してください</string>
+    <string name="pl_dlna_empty">デバイスが見つかりません
+同じ Wi-Fi に接続し、DLNA に対応していることを確認してください</string>
+    <string name="pl_dlna_rescan">再検索</string>
+    <string name="pl_dlna_no_url">現在の曲にはまだキャスト可能な再生 URL がありません</string>
+    <string name="pl_dlna_unsupported_url">この URL はキャストできません（http/https のみ対応）</string>
+    <string name="pl_dlna_cast_failed">キャスト失敗：%1$s</string>
+    <string name="pl_dlna_casting">%1$s へキャスト中</string>
+    <string name="pl_dlna_stop">キャスト停止</string>
+    <string name="pl_dlna_stop_failed">キャスト停止に失敗：%1$s</string>
+    <string name="pl_dlna_stop_done">キャストを停止しました</string>
+    <string name="pl_dlna_note">デバイスは同じ Wi-Fi に接続する必要があります。bilibili / YouTube などヘッダーが必要なリンクは再生できない場合があります。</string>
     <string name="pl_cast_unavailable">このバージョンは DLNA キャストに対応していません</string>
 
     <!-- B 站投稿：打开方式 -->

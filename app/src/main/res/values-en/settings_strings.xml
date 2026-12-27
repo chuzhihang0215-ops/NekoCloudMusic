@@ -255,7 +255,7 @@
     <string name="set_changelog_body">1. Settings → Quality: the old sound effects moved here, plus equalizer presets, bass boost, virtualizer and reverb (not supported on every device)
 2. Settings → Lyrics: new line-by-line animation, inactive-line opacity and active-line scale; active/inactive transitions are smooth
 3. Settings → Theme: new player style (Classic / Immersive / Apple Music), cover flip animation and backdrop blur
-4. Player more menu: added MV, album, artist, lyrics, sound effects, sleep timer, interface settings and cast/output; Kugou quality is available directly in the quality menu
+4. Player more menu: added MV, album, artist, lyrics, sound effects, sleep timer, interface settings and cast/output (DLNA device search, system audio output settings and system cast settings); Kugou quality is available directly in the quality menu
 5. Player cover now flips in 3D when the song changes, with press feedback
 6. Update reminder: checks GitHub Releases after startup and shows a dialog when an update exists; Sure = in-app download and installer, Later = skip for now, Never = disable automatic checks
 7. Settings → Accounts → Me: Kugou listening level, total listening-time progress, TVIP / Concept VIP, login devices, blacklist, listening preferences, local year summary, account management and switch account

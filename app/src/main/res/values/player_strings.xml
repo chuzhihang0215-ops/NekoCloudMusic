@@ -63,6 +63,21 @@
     <string name="pl_output_settings">系统音频输出设置</string>
     <string name="pl_cast_dlna">DLNA 投屏</string>
     <string name="pl_cast_system">系统投屏设置</string>
+    <string name="pl_dlna_title">投屏到设备</string>
+    <string name="pl_dlna_search">搜索 DLNA 设备</string>
+    <string name="pl_dlna_searching">正在搜索设备…
+请确保设备已连接同一 WiFi</string>
+    <string name="pl_dlna_empty">未发现设备
+请确保设备已连接同一 WiFi 并支持 DLNA</string>
+    <string name="pl_dlna_rescan">重新搜索</string>
+    <string name="pl_dlna_no_url">当前歌曲还没有可投屏的播放链接</string>
+    <string name="pl_dlna_unsupported_url">当前链接无法投屏（仅支持 http/https）</string>
+    <string name="pl_dlna_cast_failed">投屏失败：%1$s</string>
+    <string name="pl_dlna_casting">正在投屏到 %1$s</string>
+    <string name="pl_dlna_stop">停止投屏</string>
+    <string name="pl_dlna_stop_failed">停止投屏失败：%1$s</string>
+    <string name="pl_dlna_stop_done">已停止投屏</string>
+    <string name="pl_dlna_note">设备需与手机连接同一 WiFi；B站 / YouTube 等需要请求头的链接可能无法播放。</string>
     <string name="pl_cast_unavailable">当前版本暂不支持 DLNA 投屏</string>
 
     <!-- B 站投稿：打开方式 -->

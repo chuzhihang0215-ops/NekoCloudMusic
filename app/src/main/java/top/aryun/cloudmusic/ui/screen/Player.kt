@@ -155,6 +155,7 @@ import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.rememberWindowWidthDp
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.ui.components.BiliQuadButton
+import top.aryun.cloudmusic.ui.components.DlnaCastDialog
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.labelText
 import kotlin.math.sin
@@ -1214,6 +1215,7 @@ private fun PlayerMoreMenu(
     var showMv by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var showCastOutput by remember { mutableStateOf(false) }
+    var showDlna by remember { mutableStateOf(false) }
     var mvResults by remember { mutableStateOf<List<Song>?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1490,7 +1492,18 @@ private fun PlayerMoreMenu(
         }
 
         if (showCastOutput) {
-            CastOutputDialog(context = context, onDismiss = { showCastOutput = false })
+            CastOutputDialog(
+                context = context,
+                onDismiss = { showCastOutput = false },
+                onOpenDlna = {
+                    showCastOutput = false
+                    showDlna = true
+                },
+            )
+        }
+
+        if (showDlna) {
+            DlnaCastDialog(onDismiss = { showDlna = false })
         }
     }
 }
@@ -1553,7 +1566,11 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun CastOutputDialog(context: Context, onDismiss: () -> Unit) {
+private fun CastOutputDialog(
+    context: Context,
+    onDismiss: () -> Unit,
+    onOpenDlna: () -> Unit,
+) {
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val outputs = remember {
         runCatching { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }
@@ -1609,11 +1626,15 @@ private fun CastOutputDialog(context: Context, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    stringResource(R.string.pl_cast_unavailable),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TextButton(
+                    onClick = { onOpenDlna() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(R.string.pl_dlna_search),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 TextButton(
                     onClick = {
                         runCatching {

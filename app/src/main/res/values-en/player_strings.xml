@@ -59,6 +59,21 @@
     <string name="pl_output_settings">System audio output settings</string>
     <string name="pl_cast_dlna">DLNA cast</string>
     <string name="pl_cast_system">System cast settings</string>
+    <string name="pl_dlna_title">Cast to device</string>
+    <string name="pl_dlna_search">Search DLNA devices</string>
+    <string name="pl_dlna_searching">Searching for devices…
+Make sure the device is on the same Wi-Fi</string>
+    <string name="pl_dlna_empty">No devices found
+Make sure the device is on the same Wi-Fi and supports DLNA</string>
+    <string name="pl_dlna_rescan">Search again</string>
+    <string name="pl_dlna_no_url">The current song has no castable playback URL yet</string>
+    <string name="pl_dlna_unsupported_url">This URL cannot be cast (only http/https is supported)</string>
+    <string name="pl_dlna_cast_failed">Cast failed: %1$s</string>
+    <string name="pl_dlna_casting">Casting to %1$s</string>
+    <string name="pl_dlna_stop">Stop casting</string>
+    <string name="pl_dlna_stop_failed">Stop failed: %1$s</string>
+    <string name="pl_dlna_stop_done">Casting stopped</string>
+    <string name="pl_dlna_note">The device must be on the same Wi-Fi; links that require headers, such as bilibili / YouTube, may not play.</string>
     <string name="pl_cast_unavailable">DLNA casting is not supported in this version</string>
 
     <!-- Bilibili video: how to open -->
