@@ -25,6 +25,13 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.APP_BROWSER" />
         </intent>
+        <!-- QQ 一键登录：Android 11+ 包可见性 -->
+        <package android:name="com.tencent.mobileqq" />
+        <package android:name="com.tencent.tim" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="wtloginmqq" />
+        </intent>
     </queries>
 
     <application
@@ -84,6 +91,15 @@
                     android:scheme="yzliyin"
                     android:host="listen-together"
                     android:pathPrefix="/join" />
+            </intent-filter>
+            <!-- QQ 音乐网页 OAuth 拉起手机 QQ 后的授权回跳 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="nekocloudmusic"
+                    android:host="qqlogin" />
             </intent-filter>
         </activity>
 

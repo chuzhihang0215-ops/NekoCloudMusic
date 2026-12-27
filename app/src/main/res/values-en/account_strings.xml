@@ -201,4 +201,9 @@
     <string name="lib_qq_empty_in">No QQ Music playlists yet</string>
     <string name="lib_youtube_empty">Sign in to YouTube to view your playlists</string>
     <string name="lib_youtube_empty_in">No YouTube Music playlists yet</string>
+    <string name="lgn_qq_onekey_btn">One-tap QQ sign-in</string>
+    <string name="lgn_qq_refresh_qr">Refresh QR</string>
+    <string name="lgn_qq_onekey_hint">Tap One-tap QQ sign-in to open the QQ app and confirm — no QR screenshot needed. You can also use password or QR sign-in below.</string>
+    <string name="lgn_qq_not_installed">QQ app not found or failed to launch. Install QQ or sign in via the web page below.</string>
+    <string name="lgn_qq_callback_loading">Authorization returned, finishing QQ Music sign-in…</string>
 </resources>

@@ -201,4 +201,9 @@
     <string name="lib_qq_empty_in">QQ ミュージックのプレイリストはまだありません</string>
     <string name="lib_youtube_empty">YouTube にログインしてプレイリストを見る</string>
     <string name="lib_youtube_empty_in">YouTube Music のプレイリストはまだありません</string>
+    <string name="lgn_qq_onekey_btn">QQワンタップログイン</string>
+    <string name="lgn_qq_refresh_qr">QRコード更新</string>
+    <string name="lgn_qq_onekey_hint">下の「QQワンタップログイン」を押すとQQアプリが起動し、確認するだけでログインできます（スクリーンショット不要）。下のページでのログインも使えます。</string>
+    <string name="lgn_qq_not_installed">QQアプリが見つからないか起動に失敗しました。QQをインストールするか下のWebページをご利用ください。</string>
+    <string name="lgn_qq_callback_loading">認証が戻りました。QQ Music にログインしています…</string>
 </resources>

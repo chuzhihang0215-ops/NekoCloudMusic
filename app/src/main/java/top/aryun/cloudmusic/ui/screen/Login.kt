@@ -2,6 +2,8 @@ package top.aryun.cloudmusic.ui.screen
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
+import android.widget.Toast
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -80,6 +82,7 @@ import top.aryun.cloudmusic.core.net.KugouApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.NeteaseQrLoginClient
 import top.aryun.cloudmusic.core.net.NeteaseQrLoginSession
+import top.aryun.cloudmusic.core.net.QqLoginBridge
 import top.aryun.cloudmusic.core.net.YouTubeApi
 import top.aryun.cloudmusic.core.model.QrStatus
 import top.aryun.cloudmusic.core.model.Source
@@ -275,11 +278,17 @@ private val QQ_COOKIE_URLS = listOf(
 
 @Composable
 private fun QQWebLoginContent(nav: NavController) {
+    // 每次进入生成新的 OAuth state，使用手机端 display=mobile 授权页（带「一键登录」）
+    val oauthState = remember { QqLoginBridge.randomState() }
+    val startUrl = remember { QqLoginBridge.buildMobileAuthorizeUrl(oauthState) }
     WebLoginContent(
         nav = nav,
-        startUrl = QQ_LOGIN_URL,
+        startUrl = startUrl,
         cookieUrls = QQ_COOKIE_URLS,
-        clearKeys = listOf("uin", "wxuin", "qm_keyst", "qqmusic_key"),
+        clearKeys = listOf(
+            "uin", "wxuin", "qm_keyst", "qqmusic_key",
+            "skey", "p_skey", "pt2gguin", "lskey",
+        ),
         requiredKey = "qm_keyst",
         required = { cookies ->
             val uin = cookies["uin"].orEmpty().filter { it.isDigit() }
@@ -287,7 +296,8 @@ private fun QQWebLoginContent(nav: NavController) {
                 (!cookies["qm_keyst"].isNullOrBlank() || !cookies["qqmusic_key"].isNullOrBlank())
         },
         hint = stringResource(R.string.lgn_qq_web_hint),
-        desktopUa = true,
+        desktopUa = false,
+        qqOneTapLogin = true,
         clearDomains = listOf(null, ".qq.com", "qq.com", ".y.qq.com", "y.qq.com"),
     ) { cookies ->
         AppGraph.store.saveCookies(Source.QQ, cookies)
@@ -623,6 +633,7 @@ private fun WebLoginContent(
     requiredKey: String,
     hint: String,
     desktopUa: Boolean = false,
+    qqOneTapLogin: Boolean = false,
     clearDomains: List<String?> = listOf(null, ".music.163.com"),
     required: (Map<String, String>) -> Boolean = {
         !it[requiredKey].isNullOrBlank()
@@ -635,6 +646,34 @@ private fun WebLoginContent(
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf(hint) }
     var done by remember { mutableStateOf(false) }
+
+    fun handleOverrideUrl(rawUrl: String?): Boolean {
+        val url = rawUrl.orEmpty()
+        val scheme = Uri.parse(url).scheme?.lowercase()
+        if (scheme == "http" || scheme == "https") return false
+        if (qqOneTapLogin) {
+            val launched = runCatching {
+                QqLoginBridge.launchExternalScheme(context, url)
+            }.getOrDefault(false)
+            if (!launched && url.startsWith("wtloginmqq", ignoreCase = true)) {
+                Toast.makeText(context, R.string.lgn_qq_not_installed, Toast.LENGTH_LONG).show()
+            }
+        }
+        return true
+    }
+
+    if (qqOneTapLogin) {
+        // QQ 在 App 内完成授权后，通过自定义 scheme 把目标 URL 交回这里继续跳转
+        LaunchedEffect(Unit) {
+            QqLoginBridge.pendingTarget.collect { target ->
+                if (!target.isNullOrBlank()) {
+                    QqLoginBridge.consumeTarget()
+                    status = context.getString(R.string.lgn_qq_callback_loading)
+                    holder[0]?.loadUrl(target)
+                }
+            }
+        }
+    }
 
     fun readCookies(): Map<String, String> {
         val cm = CookieManager.getInstance()
@@ -654,6 +693,45 @@ private fun WebLoginContent(
                 progress = { progress / 100f },
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        if (qqOneTapLogin) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.lgn_qq_onekey_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            val wv = holder[0] ?: return@Button
+                            val js = "(function(){try{" +
+                                "var b=document.getElementById('onekey');" +
+                                "if(b){b.style.display='block';b.click();return;}" +
+                                "if(window.pt&&window.pt.doOneKey){window.pt.doOneKey();return;}" +
+                                "}catch(e){} window.location.href='" + startUrl + "';})()"
+                            wv.evaluateJavascript(js, null)
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.lgn_qq_onekey_btn))
+                    }
+                    OutlinedButton(onClick = { holder[0]?.loadUrl(startUrl) }) {
+                        Icon(
+                            Icons.Filled.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.lgn_qq_refresh_qr))
+                    }
+                }
+            }
         }
         Box(
             Modifier
@@ -687,10 +765,13 @@ private fun WebLoginContent(
 
                         webViewClient = object : WebViewClient() {
                             @Deprecated("Deprecated in Java")
-                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                                val scheme = android.net.Uri.parse(url.orEmpty()).scheme?.lowercase()
-                                return scheme != "http" && scheme != "https"
-                            }
+                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
+                                handleOverrideUrl(url)
+
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView?,
+                                request: WebResourceRequest?,
+                            ): Boolean = handleOverrideUrl(request?.url?.toString())
 
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                 super.onPageStarted(view, url, favicon)
@@ -700,6 +781,7 @@ private fun WebLoginContent(
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 super.onPageFinished(view, url)
                                 loading = false
+                                CookieManager.getInstance().flush()
                             }
                         }
                         webChromeClient = object : WebChromeClient() {
@@ -733,7 +815,10 @@ private fun WebLoginContent(
     LaunchedEffect(Unit) {
         while (!done) {
             delay(1200)
-            val cookies = withContext(Dispatchers.IO) { readCookies() }
+            val cookies = withContext(Dispatchers.IO) {
+                CookieManager.getInstance().flush()
+                readCookies()
+            }
             if (required(cookies)) {
                 done = true
                 status = context.getString(R.string.lgn_login_success_syncing)

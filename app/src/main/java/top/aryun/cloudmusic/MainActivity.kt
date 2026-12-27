@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.net.QqLoginBridge
 import top.aryun.cloudmusic.core.net.KugouVipManager
 import top.aryun.cloudmusic.listentogether.ListenTogetherInviteBus
 import top.aryun.cloudmusic.listentogether.invite.parseListenTogetherInvite
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
         applyScreenOrientation(this, AppGraph.store.screenOrientation)
         requestNotificationPermission()
         handleListenTogetherInviteIntent(intent)
+        QqLoginBridge.handleIntent(intent)
         setContent {
             YZLiYinTheme {
                 App()
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleListenTogetherInviteIntent(intent)
+        QqLoginBridge.handleIntent(intent)
     }
 
     override fun onResume() {
