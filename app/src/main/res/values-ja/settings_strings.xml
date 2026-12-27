@@ -252,14 +252,15 @@
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. アニメ詳細に「再生」を追加し、オンラインプレイヤーを開く
-2. KazumiRules ソース：XPath/API 検索、作品選択、エピソード路線
-3. WebView で m3u8/mp4 を解決し ExoPlayer 再生。次の話の自動再生に対応
-4. プレイヤーでソース、路線、画質、エピソードを切替。画質は実際の映像トラックから取得
-5. ルール設定で更新、件数表示、認証が必要なソースの表示
-6. コメントは DanDanPlay AppId/Key が必要で未対応。ダウンロード/操作/ネットワークなどは設定保存のみ
-7. 3.0.1 の修正を含む：追番の永続化、アニメ設定の即時反映、年表示
-8. その他：YuefanBox 改名、アニメホーム/検索/番組表/追番、クリーンアップ、ミラー更新確認</string>
+    <string name="set_changelog_body">1. 再生ページの既定路線を、直接再生できる m3u8/mp4 を優先するよう修正
+2. アニメ詳細に「再生」を追加し、オンラインプレイヤーを開く
+3. KazumiRules ソース：XPath/API 検索、作品選択、エピソード路線
+4. WebView で m3u8/mp4 を解決し ExoPlayer 再生。次の話の自動再生に対応
+5. プレイヤーでソース、路線、画質、エピソードを切替。画質は実際の映像トラックから取得
+6. ルール設定で更新、件数表示、認証が必要なソースの表示
+7. コメントは DanDanPlay AppId/Key が必要で未対応。ダウンロード/操作/ネットワークなどは設定保存のみ
+8. 3.0.1 の修正を含む：追番の永続化、アニメ設定の即時反映、年表示
+9. その他：YuefanBox 改名、アニメホーム/検索/番組表/追番、クリーンアップ、ミラー更新確認</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>

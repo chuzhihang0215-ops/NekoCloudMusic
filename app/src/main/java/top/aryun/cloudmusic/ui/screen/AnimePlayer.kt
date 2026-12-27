@@ -218,7 +218,16 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
         resolving = false
         resolveError = null
         runCatching { AnimeRuleEngine.chapters(rule, result.src) }
-            .onSuccess { roads = it }
+            .onSuccess { list ->
+                roads = list
+                val direct = list.indexOfFirst { road ->
+                    road.episodes.any { episode ->
+                        val path = episode.url.lowercase().substringBefore('?')
+                        path.endsWith(".m3u8") || path.endsWith(".mp4")
+                    }
+                }
+                if (direct >= 0) roadIndex = direct
+            }
             .onFailure { roadsError = it.message ?: "剧集加载失败" }
         roadsLoading = false
     }

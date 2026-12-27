@@ -252,14 +252,15 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Anime detail now has Play, opening the online player
-2. KazumiRules sources: XPath/API anime search, result selection and episode roads
-3. WebView resolves m3u8/mp4 sources; ExoPlayer playback with auto next episode
-4. Player supports switching source, road, quality and episode; quality comes from real video tracks
-5. Rules settings can refresh rules, show count and mark captcha-required sources
-6. Danmaku requires DanDanPlay AppId/Key and is not enabled yet; download/controls/network video options still store preferences
-7. Includes 3.0.1 fixes: follow persistence, instant anime settings refresh and schedule year label
-8. Also: YuefanBox rename, anime home/search/schedule/follow, cleanup and mirror update check</string>
+    <string name="set_changelog_body">1. Default playback road now prefers directly playable m3u8/mp4 links
+2. Anime detail now has Play, opening the online player
+3. KazumiRules sources: XPath/API anime search, result selection and episode roads
+4. WebView resolves m3u8/mp4 sources; ExoPlayer playback with auto next episode
+5. Player supports switching source, road, quality and episode; quality comes from real video tracks
+6. Rules settings can refresh rules, show count and mark captcha-required sources
+7. Danmaku requires DanDanPlay AppId/Key and is not enabled yet; download/controls/network video options still store preferences
+8. Includes 3.0.1 fixes: follow persistence, instant anime settings refresh and schedule year label
+9. Also: YuefanBox rename, anime home/search/schedule/follow, cleanup and mirror update check</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
