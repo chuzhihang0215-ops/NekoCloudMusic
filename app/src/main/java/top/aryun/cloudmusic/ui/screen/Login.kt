@@ -291,6 +291,18 @@ private fun QQWebLoginContent(nav: NavController) {
     LaunchedEffect(successTick) {
         if (successTick > 0) nav.popBackStack()
     }
+    val lifecycleOwner = LocalContext.current as? androidx.lifecycle.LifecycleOwner
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
+                (QqLoginBridge.successTick.value > 0 || AppGraph.store.isLoggedIn(Source.QQ))
+            ) {
+                nav.popBackStack()
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(obs)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(obs) }
+    }
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose { QqLoginBridge.stopPolling() }
     }
