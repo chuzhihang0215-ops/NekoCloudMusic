@@ -96,6 +96,7 @@ fun QuickMenuFab(
     currentRoute: String?,
     bottomBarHeightPx: Int,
     modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
 ) {
     val store = AppGraph.store
     // 订阅设置修订号：底栏净化开关、悬浮球开关变化时立即重算
@@ -324,6 +325,13 @@ fun QuickMenuFab(
                         },
                     )
                 }
+                .then(
+                    if (AppTheme.isLiquidGlass && hazeState != null) {
+                        Modifier
+                            .clip(CircleShape)
+                            .hazeEffect(state = hazeState, style = liquidGlassHazeStyle())
+                    } else Modifier
+                )
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = { expanded = !expanded })
                 },
