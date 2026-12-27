@@ -206,4 +206,5 @@
     <string name="lgn_qq_onekey_hint">Tap One-tap QQ sign-in to open the QQ app and confirm — no QR screenshot needed. You can also use password or QR sign-in below.</string>
     <string name="lgn_qq_not_installed">QQ app not found or failed to launch. Install QQ or sign in via the web page below.</string>
     <string name="lgn_qq_callback_loading">Authorization returned, finishing QQ Music sign-in…</string>
+    <string name="lgn_qq_launching">Launching QQ… If nothing opens, check that QQ is installed or use web sign-in below.</string>
 </resources>

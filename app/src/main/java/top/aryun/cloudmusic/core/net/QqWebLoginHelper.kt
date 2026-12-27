@@ -57,6 +57,18 @@ object QqLoginBridge {
             "&state=$state"
     }
 
+    /**
+     * 直接构造 wtloginmqq 一键登录 URL（不依赖网页里会被 openlogin_data 卡住的 doOneKey）。
+     * 手机 QQ 收到 p（jump 地址）后会自动拼上 clientuin/clientkey 完成票据跳转。
+     */
+    fun buildDirectQloginUrl(): String {
+        val u1 = Uri.encode("https://graph.qq.com/oauth2.0/login_jump")
+        val p = "https://ssl.ptlogin2.qq.com/jump" +
+            "?u1=$u1&pt_report=1&pt_aid=716027609&daid=383&style=35&pt_3rd_aid=100497308"
+        return "wtloginmqq://ptlogin/qlogin?p=" + Uri.encode(p) +
+            "&schemacallback=" + Uri.encode(SCHEME_CALLBACK_PREFIX)
+    }
+
     /** MainActivity 收到深链 Intent 时调用：解析 QQ 回跳目标并交给 WebView。 */
     fun handleIntent(intent: Intent?) {
         val raw = intent?.dataString ?: return

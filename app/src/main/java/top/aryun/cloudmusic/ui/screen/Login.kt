@@ -3,6 +3,9 @@ package top.aryun.cloudmusic.ui.screen
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
 import android.widget.Toast
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -647,6 +650,40 @@ private fun WebLoginContent(
     var status by remember { mutableStateOf(hint) }
     var done by remember { mutableStateOf(false) }
 
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    fun triggerNativeQqLaunch(showProgress: Boolean): Boolean {
+        val launched = runCatching {
+            QqLoginBridge.launchExternalScheme(context, QqLoginBridge.buildDirectQloginUrl())
+        }.getOrDefault(false)
+        if (showProgress) {
+            status = context.getString(
+                if (launched) R.string.lgn_qq_launching else R.string.lgn_qq_not_installed,
+            )
+        }
+        if (!launched) {
+            Toast.makeText(context, R.string.lgn_qq_not_installed, Toast.LENGTH_LONG).show()
+        }
+        return launched
+    }
+
+    // JS 桥：拦截网页内 iframe / JS 拉起的 wtloginmqq，改为原生直接 startActivity 拉起 QQ
+    val qqJsBridge = remember {
+        object {
+            @JavascriptInterface
+            fun openQqUrl(url: String?) {
+                if (url.isNullOrBlank()) return
+                mainHandler.post {
+                    runCatching { QqLoginBridge.launchExternalScheme(context, url) }
+                }
+            }
+
+            @JavascriptInterface
+            fun clickOneKey() {
+                mainHandler.post { triggerNativeQqLaunch(showProgress = true) }
+            }
+        }
+    }
+
     fun handleOverrideUrl(rawUrl: String?): Boolean {
         val url = rawUrl.orEmpty()
         val scheme = Uri.parse(url).scheme?.lowercase()
@@ -708,15 +745,7 @@ private fun WebLoginContent(
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
-                        onClick = {
-                            val wv = holder[0] ?: return@Button
-                            val js = "(function(){try{" +
-                                "var b=document.getElementById('onekey');" +
-                                "if(b){b.style.display='block';b.click();return;}" +
-                                "if(window.pt&&window.pt.doOneKey){window.pt.doOneKey();return;}" +
-                                "}catch(e){} window.location.href='" + startUrl + "';})()"
-                            wv.evaluateJavascript(js, null)
-                        },
+                        onClick = { triggerNativeQqLaunch(showProgress = true) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(stringResource(R.string.lgn_qq_onekey_btn))
@@ -742,6 +771,9 @@ private fun WebLoginContent(
                 factory = { ctx ->
                     WebView(ctx).apply {
                         holder[0] = this
+                        if (qqOneTapLogin) {
+                            addJavascriptInterface(qqJsBridge, "AndroidQQLogin")
+                        }
                         settings.apply {
                             javaScriptEnabled = true
                             domStorageEnabled = true
@@ -782,6 +814,43 @@ private fun WebLoginContent(
                                 super.onPageFinished(view, url)
                                 loading = false
                                 CookieManager.getInstance().flush()
+                                if (qqOneTapLogin && view != null) {
+                                    // 拦截网页「一键登录」点击与 iframe 拉起：网页自带的 doOneKey 会卡在 authdata 等待上，
+                                    // 这里改成捕获阶段直接走原生 QQ 拉起，保证点按必有响应。
+                                    val hookJs = """
+                                        (function(){
+                                          try {
+                                            if (window.AndroidQQLogin && !window.__nekQqHooked) {
+                                              window.__nekQqHooked = true;
+                                              document.addEventListener('click', function(ev){
+                                                try {
+                                                  var el = ev.target;
+                                                  for (var i=0; el && i<5; i++, el=el.parentElement) {
+                                                    if (el.id === 'onekey' || (el.getAttribute && el.getAttribute('href') && String(el.getAttribute('href')).indexOf('wtloginmqq') === 0)) {
+                                                      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+                                                      window.AndroidQQLogin.clickOneKey();
+                                                      return false;
+                                                    }
+                                                  }
+                                                } catch(e){}
+                                              }, true);
+                                            }
+                                            if (window.pt && window.pt.nativeApi && !window.pt.nativeApi.__nekWrapped) {
+                                              window.pt.nativeApi.__nekWrapped = true;
+                                              var orig = window.pt.nativeApi.callSchemaByIFrame;
+                                              window.pt.nativeApi.callSchemaByIFrame = function(u){
+                                                if (u && String(u).indexOf('wtloginmqq') === 0 && window.AndroidQQLogin) {
+                                                  window.AndroidQQLogin.openQqUrl(String(u));
+                                                  return;
+                                                }
+                                                return orig.apply(this, arguments);
+                                              };
+                                            }
+                                          } catch(e){}
+                                        })();
+                                    """.trimIndent()
+                                    view.evaluateJavascript(hookJs, null)
+                                }
                             }
                         }
                         webChromeClient = object : WebChromeClient() {
@@ -794,6 +863,9 @@ private fun WebLoginContent(
                     }
                 },
                 onRelease = { wv ->
+                    if (qqOneTapLogin) {
+                        runCatching { wv.removeJavascriptInterface("AndroidQQLogin") }
+                    }
                     wv.stopLoading()
                     wv.destroy()
                     holder[0] = null
