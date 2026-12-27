@@ -404,6 +404,13 @@ fun ChatRoomDetailScreen(nav: NavController, room: String) {
                     Button(
                         enabled = input.isNotBlank() && !sending,
                         onClick = {
+                            if (ExtPrefs.y11User.isBlank() || ExtPrefs.y11Pass.isBlank()) {
+                                loginUser = ExtPrefs.y11User
+                                loginPass = ExtPrefs.y11Pass
+                                authMsg = "请先登录聊天账号（登录已有账号不受每天注册次数限制）"
+                                accountOpen = true
+                                return@Button
+                            }
                             val toSend = input
                             scope.launch {
                                 sending = true
@@ -441,6 +448,12 @@ fun ChatRoomDetailScreen(nav: NavController, room: String) {
                         ) {
                             Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(initStatus, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    loginUser = ExtPrefs.y11User
+                                    loginPass = ExtPrefs.y11Pass
+                                    authMsg = ""
+                                    accountOpen = true
+                                }) { Text("登录", fontSize = 12.sp) }
                                 TextButton(onClick = { initRetry++ }) { Text("重试", fontSize = 12.sp) }
                             }
                         }

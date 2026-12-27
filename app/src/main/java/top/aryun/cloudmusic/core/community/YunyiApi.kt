@@ -204,7 +204,10 @@ object YunyiApi {
         val reg = registerGuest()
         if (reg.isSuccess) return@withLock reg
         val msg = reg.exceptionOrNull()?.message ?: "注册失败"
-        return@withLock Result.failure(IllegalStateException(msg))
+        val friendly = if (msg.contains("一天只能注册一个")) {
+            "云逸服务器限制同一公网 IP 每天仅注册 1 个账号（服务器侧限制，非本软件限制）。已有账号可直接登录，登录不限次数。"
+        } else msg
+        return@withLock Result.failure(IllegalStateException(friendly))
     }
 
     // ---------------- 房间与消息 ----------------
@@ -391,8 +394,7 @@ object YunyiApi {
         val content = text.trim()
         if (content.isEmpty()) return Result.failure(IllegalStateException("消息不能为空"))
         if (ExtPrefs.y11User.isBlank() || ExtPrefs.y11Pass.isBlank()) {
-            val acc = ensureAccount()
-            if (acc.isFailure) return Result.failure(acc.exceptionOrNull() ?: IllegalStateException("账号未就绪"))
+            return Result.failure(IllegalStateException("尚未登录聊天账号，请点右上角「账号」登录"))
         }
         return withContext(Dispatchers.IO) {
             try {
