@@ -2248,6 +2248,7 @@ private fun AboutSection() {
                 italicTail = versionTag,
             )
             InfoRow(R.string.set_about_package, BuildConfig.APPLICATION_ID, textColor)
+            InfoRow(R.string.set_about_intro_label, stringResource(R.string.set_about_intro_value), textColor)
             InfoRow(
                 R.string.set_about_sources_label,
                 stringResource(R.string.set_about_sources),
@@ -2348,26 +2349,26 @@ private fun AboutSection() {
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             LinkCard(
-                icon = Icons.Outlined.Language,
-                title = stringResource(R.string.set_about_site),
-                desc = "aryun.top",
-                url = SITE_URL,
+                icon = Icons.Outlined.Code,
+                title = stringResource(R.string.set_about_my_repo),
+                desc = MY_REPO_URL.removePrefix("https://"),
+                url = MY_REPO_URL,
                 context = context,
             )
             GroupDivider()
             LinkCard(
-                icon = Icons.Outlined.Code,
-                title = "Frestoy5",
-                desc = "github.com/frestoy5",
-                url = GITHUB_URL,
+                icon = Icons.Outlined.Language,
+                title = stringResource(R.string.set_about_upstream_repo),
+                desc = UPSTREAM_URL.removePrefix("https://"),
+                url = UPSTREAM_URL,
                 context = context,
             )
             GroupDivider()
             LinkCard(
                 icon = Icons.Outlined.PlayCircle,
-                title = "UP主:猫羽圆圆",
-                desc = "b23.tv/YU6ge0n",
-                url = VIDEO_URL,
+                title = stringResource(R.string.set_about_releases),
+                desc = MY_RELEASES_URL.removePrefix("https://"),
+                url = MY_RELEASES_URL,
                 context = context,
             )
         }
@@ -2410,9 +2411,9 @@ private fun ChangelogDialog(onDismiss: () -> Unit) {
 }
 
 /** 关于页外链卡片的目标地址：官方站点 / GitHub 主页 / B 站视频。 */
-private const val SITE_URL = "https://aryun.top/"
-private const val GITHUB_URL = "https://github.com/frestoy5/"
-private const val VIDEO_URL = "https://b23.tv/YU6ge0n"
+private const val MY_REPO_URL = "https://github.com/chuzhihang0215-ops/NekoCloudMusic"
+private const val MY_RELEASES_URL = "https://github.com/chuzhihang0215-ops/NekoCloudMusic/releases"
+private const val UPSTREAM_URL = "https://github.com/frestoy5/NekoCloudMusic"
 
 /** 外链卡片行：图标 + 标题 + 说明 + 右箭头，点击在浏览器里打开 [url]。 */
 @Composable

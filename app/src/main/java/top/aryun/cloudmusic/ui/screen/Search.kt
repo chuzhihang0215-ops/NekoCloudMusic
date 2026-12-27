@@ -30,8 +30,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -41,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -70,6 +74,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.bangumi.BangumiApi
@@ -153,12 +158,13 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     var bangumiResults by remember { mutableStateOf<List<BangumiSubject>>(emptyList()) }
     var bangumiLoading by remember { mutableStateOf(false) }
     var bangumiError by remember { mutableStateOf<String?>(null) }
+    var allAnimePreview by remember { mutableStateOf<List<BangumiSubject>>(emptyList()) }
+    var allAnimeLoading by remember { mutableStateOf(false) }
     // 搜索历史：进页面读一次，之后每次提交 / 删除都重读（存 SessionStore，跨启动保留）
     var history by remember { mutableStateOf(AppGraph.store.searchHistory()) }
     var searching by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val tabs = catalogTabs
 
     LaunchedEffect(Unit) {
         val pending = SearchQueryBus.pending
@@ -252,6 +258,18 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
         bangumiLoading = false
     }
 
+    // 「全部源」聚合视图同时拉一个番剧预览，让搜关键词时也能直接看到相关番剧
+    LaunchedEffect(submitted, bangumiMode, allSources) {
+        allAnimePreview = emptyList()
+        allAnimeLoading = false
+        if (bangumiMode || !allSources || submitted.isBlank()) return@LaunchedEffect
+        allAnimeLoading = true
+        runCatching {
+            withTimeoutOrNull(15_000L) { BangumiApi.search(keyword = submitted, limit = 8) }
+        }.onSuccess { allAnimePreview = it.orEmpty() }
+        allAnimeLoading = false
+    }
+
     // 网易云的歌单/歌手/专辑分类结果：切到对应页签才拉
     LaunchedEffect(submitted, tab, bangumiMode) {
         playlists = emptyList(); artists = emptyList(); albums = emptyList()
@@ -343,20 +361,53 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 },
                 label = { Text(stringResource(R.string.srch_all_sources)) },
             )
-            FilterChip(
-                selected = bangumiMode,
-                onClick = {
-                    bangumiMode = true
-                    allSources = false
-                    tab = 0
-                },
-                label = { Text(stringResource(R.string.bangumi_search_source)) },
-            )
             Source.online.forEach { s ->
                 FilterChip(
                     selected = !bangumiMode && !allSources && source == s,
                     onClick = { focus(s) },
                     label = { Text(s.labelText()) },
+                )
+            }
+        }
+
+        // 顶部分类页签始终显示：歌曲 / 番剧（选中网易云单源时追加歌单/歌手/专辑）
+        val showTopNeteaseTabs = !bangumiMode && !allSources && source == Source.NETEASE
+        val topTabLabels: List<Int> = buildList {
+            add(R.string.srch_tab_songs)
+            add(R.string.bangumi_search_source)
+            if (showTopNeteaseTabs) {
+                add(R.string.srch_tab_playlists)
+                add(R.string.srch_tab_artists)
+                add(R.string.srch_tab_albums)
+            }
+        }
+        val selectedTopTab = when {
+            bangumiMode -> 1
+            showTopNeteaseTabs && tab in 1..3 -> tab + 1
+            else -> 0
+        }
+        PrimaryTabRow(selectedTabIndex = selectedTopTab) {
+            topTabLabels.forEachIndexed { index, labelRes ->
+                Tab(
+                    selected = selectedTopTab == index,
+                    onClick = {
+                        when (index) {
+                            0 -> {
+                                bangumiMode = false
+                                tab = 0
+                            }
+                            1 -> {
+                                bangumiMode = true
+                                allSources = false
+                                tab = 0
+                            }
+                            else -> {
+                                bangumiMode = false
+                                tab = index - 1
+                            }
+                        }
+                    },
+                    text = { Text(stringResource(labelRes)) },
                 )
             }
         }
@@ -462,21 +513,6 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 }
             }
         } else {
-            // 页签：只有「网易云单源」才展示歌单/歌手/专辑分类，其余情况只有歌曲
-            val showNeteaseTabs = !allSources && source == Source.NETEASE
-            PrimaryTabRow(selectedTabIndex = if (showNeteaseTabs) tab else 0) {
-                if (showNeteaseTabs) {
-                    tabs.forEachIndexed { i, tabItem ->
-                        Tab(
-                            selected = tab == i,
-                            onClick = { tab = i },
-                            text = { Text(stringResource(tabItem.label)) },
-                        )
-                    }
-                } else {
-                    Tab(selected = true, onClick = {}, text = { Text(stringResource(catalogTabs[0].label)) })
-                }
-            }
 
             // 只有「一个源都还没回来」时才转圈；任何一源到位就先渲染，
             // 其余分组随后逐个补齐——不再让快的等慢的
@@ -494,6 +530,35 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 ) {
                     error?.let { msg ->
                         item { Text(msg, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error) }
+                    }
+                    if (allSources && tab == 0) {
+                        item(key = "anime_group_header") {
+                            AnimeGroupHeader(
+                                count = allAnimePreview.size,
+                                loading = allAnimeLoading,
+                                onClick = {
+                                    bangumiMode = true
+                                    allSources = false
+                                    tab = 0
+                                },
+                            )
+                        }
+                        if (allAnimePreview.isNotEmpty()) {
+                            item(key = "anime_group_cards") {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.padding(bottom = 6.dp),
+                                ) {
+                                    items(allAnimePreview, key = { "anime_${it.id}" }) { subject ->
+                                        AnimePosterCard(
+                                            subject = subject,
+                                            onClick = { nav.navigate(Routes.bangumi(subject.id)) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                     when {
                         tab > 0 -> when (tab) {
@@ -592,10 +657,6 @@ private fun BangumiSearchContent(
     loading: Boolean,
     error: String?,
 ) {
-    val store = AppGraph.bangumiStore
-    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
-    val columns = remember(settingsRev) { store.gridColumns }
-    val showRating = remember(settingsRev) { store.showRating }
     when {
         submitted.isBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.bangumi_search_prompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -613,12 +674,182 @@ private fun BangumiSearchContent(
         results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.bangumi_search_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        else -> BangumiGrid(
-            items = results,
-            columns = columns,
-            showRating = showRating,
-            onClick = { nav.navigate(Routes.bangumi(it.id)) },
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 200.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (loading) {
+                item(key = "anime_refreshing") {
+                    Text(
+                        stringResource(R.string.srch_anime_refreshing),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(results, key = { "bangumi_${it.id}" }) { subject ->
+                AnimeSearchCard(
+                    subject = subject,
+                    onDetail = { nav.navigate(Routes.bangumi(subject.id)) },
+                    onPlay = { nav.navigate(Routes.animePlay(subject.id)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnimeSearchCard(
+    subject: BangumiSubject,
+    onDetail: () -> Unit,
+    onPlay: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        tonalElevation = 1.dp,
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onDetail),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AsyncImage(
+                    model = subject.cover,
+                    contentDescription = subject.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 76.dp, height = 102.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        subject.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        buildString {
+                            if (subject.ratingScore > 0.0) append("★ " + String.format(Locale.US, "%.1f", subject.ratingScore))
+                            val meta = subject.metaLine.ifBlank { subject.date }
+                            if (meta.isNotBlank()) {
+                                if (isNotEmpty()) append("  ·  ")
+                                append(meta)
+                            }
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (subject.summary.isNotBlank()) {
+                        Text(
+                            subject.summary.replace('\n', ' ').trim(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(onClick = onDetail) {
+                    Text(stringResource(R.string.srch_anime_detail_btn))
+                }
+                Button(onClick = onPlay) {
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.srch_anime_play_btn))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnimeGroupHeader(
+    count: Int,
+    loading: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.bangumi_search_source),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
         )
+        Spacer(Modifier.width(8.dp))
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+        } else if (count > 0) {
+            Text(
+                stringResource(R.string.srch_count_unit, count),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            stringResource(R.string.srch_anime_view_all),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun AnimePosterCard(
+    subject: BangumiSubject,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(112.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AsyncImage(
+            model = subject.cover,
+            contentDescription = subject.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(width = 112.dp, height = 150.dp)
+                .clip(RoundedCornerShape(12.dp)),
+        )
+        Text(
+            subject.title,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (subject.ratingScore > 0.0) {
+            Text(
+                "★ " + String.format(Locale.US, "%.1f", subject.ratingScore),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 

@@ -4,7 +4,7 @@
   falls back to Chinese rather than showing blank.
 -->
 <resources>
-    <string name="app_name">YuefanBox</string>
+    <string name="app_name">YuefanBox-op</string>
     <string name="tagline">Hearing is understanding</string>
 
     <string name="nav_home">Home</string>

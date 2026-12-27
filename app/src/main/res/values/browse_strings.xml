@@ -115,4 +115,8 @@
     <string name="pld_refresh">刷新</string>
     <string name="pld_comments">评论</string>
     <string name="pld_empty">这个歌单没有可播放的曲目</string>
+    <string name="srch_anime_detail_btn">选集详情</string>
+    <string name="srch_anime_play_btn">直接播放</string>
+    <string name="srch_anime_view_all">查看全部番剧 ›</string>
+    <string name="srch_anime_refreshing">正在更新番剧搜索结果…</string>
 </resources>

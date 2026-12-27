@@ -111,4 +111,8 @@
     <string name="pld_refresh">更新</string>
     <string name="pld_comments">コメント</string>
     <string name="pld_empty">このプレイリストには再生できる曲がありません</string>
+    <string name="srch_anime_detail_btn">エピソード</string>
+    <string name="srch_anime_play_btn">すぐ再生</string>
+    <string name="srch_anime_view_all">すべて見る ›</string>
+    <string name="srch_anime_refreshing">アニメ結果を更新中…</string>
 </resources>

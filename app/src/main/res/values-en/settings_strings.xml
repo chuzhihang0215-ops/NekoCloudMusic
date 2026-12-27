@@ -301,4 +301,9 @@
     <string name="set_launch_alpha_desc">0% transparent, 100% opaque</string>
     <string name="set_launch_duration">Animation duration</string>
     <string name="set_launch_duration_value">%1$d s</string>
-    <string name="set_launch_note">When opacity is below 100%, the page behind shows through; tap to skip.</string></resources>
+    <string name="set_launch_note">When opacity is below 100%, the page behind shows through; tap to skip.</string>    <string name="set_about_intro_label">Edition</string>
+    <string name="set_about_intro_value">Optimized upstream fork</string>
+    <string name="set_about_my_repo">YuefanBox-op repository</string>
+    <string name="set_about_upstream_repo">Original upstream version</string>
+    <string name="set_about_releases">Releases</string>
+</resources>

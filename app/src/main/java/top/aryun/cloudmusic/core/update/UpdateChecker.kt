@@ -61,14 +61,10 @@ sealed interface UpdateCheckOutcome {
  * - 手动检查在「关于」和「番剧设置 → 更新设置」中提供。
  */
 object UpdateChecker {
-    private const val OWNER = "frestoy5"
+    private const val OWNER = "chuzhihang0215-ops"
     private const val REPO = "NekoCloudMusic"
     private const val API_URL = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     private const val LATEST_PAGE_URL = "https://github.com/$OWNER/$REPO/releases/latest"
-    private val MIRROR_JSON_URLS = listOf(
-        "https://gh-proxy.org/https://raw.githubusercontent.com/$OWNER/$REPO/release-assets/update.json",
-        "https://raw.githubusercontent.com/$OWNER/$REPO/release-assets/update.json",
-    )
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -103,32 +99,8 @@ object UpdateChecker {
 
     /** 镜像和 GitHub API 并行请求，取版本更高的那个；都失败再用 302 兜底。 */
     private suspend fun fetchLatest(): UpdateRelease? = coroutineScope {
-        val mirror = async { runCatching { fetchFromMirror() }.getOrNull() }
         val api = async { runCatching { fetchFromApi() }.getOrNull() }
-        val candidates = listOfNotNull(mirror.await(), api.await())
-        candidates.reduceOrNull { best, next ->
-            if (isNewer(next.version, best.version)) next else best
-        } ?: runCatching { fetchFromRedirect() }.getOrNull()
-    }
-
-    private fun fetchFromMirror(): UpdateRelease? {
-        for (url in MIRROR_JSON_URLS) {
-            val result = runCatching {
-                val request = Request.Builder()
-                    .url(url)
-                    .header("User-Agent", userAgent())
-                    .header("Accept", "application/json")
-                    .build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@runCatching null
-                    val raw = response.body?.string().orEmpty()
-                    if (raw.isBlank()) return@runCatching null
-                    parseRelease(JSONObject(raw))
-                }
-            }.getOrNull()
-            if (result != null) return result
-        }
-        return null
+        api.await() ?: runCatching { fetchFromRedirect() }.getOrNull()
     }
 
     private fun fetchFromApi(): UpdateRelease? {
@@ -168,7 +140,7 @@ object UpdateChecker {
                 apkUrl = apkUrl,
                 apkName = apkName,
                 apkSize = 0L,
-                apkMirrorUrl = "https://gh-proxy.org/$apkUrl",
+                apkMirrorUrl = "https://gh-proxy.com/$apkUrl",
                 apkDigest = null,
             )
         }
@@ -199,7 +171,7 @@ object UpdateChecker {
             ?.takeIf { it.startsWith("http") }
         val mirrorFromJson = asset?.optString("mirror_download_url").orEmpty()
         val mirrorUrl = mirrorFromJson.ifBlank {
-            apkUrl?.let { "https://gh-proxy.org/$it" }.orEmpty()
+            apkUrl?.let { "https://gh-proxy.com/$it" }.orEmpty()
         }.takeIf { it.startsWith("http") }
         val digest = asset?.optString("digest").orEmpty()
             .removePrefix("sha256:")
