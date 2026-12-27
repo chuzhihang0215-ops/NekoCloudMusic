@@ -200,7 +200,9 @@ data class BangumiSubject(
                 ratingScore = score,
                 ratingRank = rank,
                 ratingTotal = total,
-                watchers = json.optInt("watchers", 0).takeIf { it > 0 } ?: collectionWatchers,
+                watchers = json.optInt("watchers", 0).takeIf { it > 0 }
+                    ?: collectionWatchers.takeIf { it > 0 }
+                    ?: total,
                 info = json.optString("info"),
                 infoboxCountry = infoCountry
                     .ifBlank { json.optString("infobox_country") }

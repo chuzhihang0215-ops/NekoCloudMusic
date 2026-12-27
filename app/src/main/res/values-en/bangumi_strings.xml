@@ -179,4 +179,19 @@
     <string name="bangumi_settings_rules_failed">Rule load failed: %1$s</string>
     <string name="bangumi_settings_rules_captcha">Captcha</string>
     <string name="bangumi_settings_playback_note">Playback is connected: rule-source search, episode selection, WebView source resolution, ExoPlayer and quality switching. Danmaku requires DanDanPlay AppId/Key and is not enabled yet.</string>
+
+    <string name="bangumi_settings_rules_enabled">Enabled %1$d / %2$d</string>
+    <string name="bangumi_settings_rules_all_on">Enable all</string>
+    <string name="bangumi_settings_rules_all_off">Disable all</string>
+    <string name="bangumi_settings_rules_filter">Filter rules</string>
+    <string name="bangumi_settings_rules_captcha_note">Auto search skips captcha and disabled rules; manual selection remains.</string>
+
+    <string name="anime_player_auto_source">Auto search</string>
+    <string name="anime_player_auto_searching">Searching all enabled sources… (%1$d/%2$d)</string>
+    <string name="anime_player_auto_empty">No matching result; switch source or search manually</string>
+    <string name="anime_player_auto_no_sources">No usable sources (disabled or captcha)</string>
+    <string name="anime_player_auto_search">Auto search all enabled sources</string>
+    <string name="anime_player_back_results">Back to results</string>
+    <string name="anime_player_auto_badge">Auto</string>
+    <string name="bangumi_settings_rules_disabled">Disabled</string>
 </resources>

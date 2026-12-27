@@ -199,7 +199,7 @@ data class ApiChapterConfig(
     }
 }
 
-data class RuleSearchItem(val name: String, val src: String)
+data class RuleSearchItem(val name: String, val src: String, val year: String = "", val remarks: String = "")
 
 data class AnimeEpisode(val name: String, val url: String)
 

@@ -255,15 +255,14 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 对播放页的默认线路做修复：优先自动选择能直接播放的 m3u8/mp4 线路
-2. 番剧详情页新增「播放」：点击进入在线播放页
-3. 接入 KazumiRules 规则源：XPath/API 搜索番剧，选择条目与剧集线路
-4. 支持 WebView 解析 m3u8/mp4 视频源，ExoPlayer 播放；可自动播放下一集
-5. 播放页支持切换片源、线路、清晰度和选集；清晰度来自实际视频轨道
-6. 规则设置可刷新规则、查看规则数量与需验证码标记
-7. 弹幕需要 DanDanPlay AppId/Key，暂未启用；下载/操作/网络等外围视频设置仍先保存偏好
-8. 包含 3.0.1 修复：追番持久化、番剧设置即时刷新、时间表年份显示
-9. 其他：YuefanBox 更名、番剧首页/搜索/时间表/追番、净化与更新镜像检查</string>
+    <string name="set_changelog_body">1. 番剧首页、搜索、详情、时间表和云端追番优先使用国内镜像，加载 Bangumi 数据不再依赖 VPN
+2. 规则管理升级：每条规则可启用/停用、全部启用/停用、筛选、刷新；自动搜索跳过停用和需要验证码的规则
+3. 点击播放后自动搜索全部启用片源，按标题和年份合并结果，不再逐个换源试
+4. 修复选择搜索结果/剧集时因嵌套滚动和重复列表 key 导致的闪退；播放器初始化失败会显示错误而不是退出
+5. 番剧与时间表封面优先使用可访问的图源
+6. 保留 3.1.1：默认线路优先直接 m3u8/mp4、WebView 解析、ExoPlayer、选集、清晰度、自动下一集
+7. 弹幕仍需 DanDanPlay AppId/Key；下载/操作/网络等外围视频设置仍先保存偏好
+8. 2.8.1 旧检查更新用户请直接安装本版</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

@@ -179,4 +179,19 @@
     <string name="bangumi_settings_rules_failed">ルールの読み込みに失敗：%1$s</string>
     <string name="bangumi_settings_rules_captcha">要認証</string>
     <string name="bangumi_settings_playback_note">再生に対応：ルール検索、エピソード選択、WebView ソース解決、ExoPlayer、画質切り替え。コメントは DanDanPlay AppId/Key が必要で未対応です。</string>
+
+    <string name="bangumi_settings_rules_enabled">有効 %1$d / %2$d</string>
+    <string name="bangumi_settings_rules_all_on">すべて有効</string>
+    <string name="bangumi_settings_rules_all_off">すべて無効</string>
+    <string name="bangumi_settings_rules_filter">ルールを絞り込む</string>
+    <string name="bangumi_settings_rules_captcha_note">自動検索は認証が必要なルールと無効なルールをスキップします。手動選択は可能です。</string>
+
+    <string name="anime_player_auto_source">自動検索</string>
+    <string name="anime_player_auto_searching">有効なソースを検索中… (%1$d/%2$d)</string>
+    <string name="anime_player_auto_empty">一致する作品が見つかりません。ソース変更または手動検索を試してください</string>
+    <string name="anime_player_auto_no_sources">利用可能なソースがありません（無効または認証が必要）</string>
+    <string name="anime_player_auto_search">有効なソースをすべて自動検索</string>
+    <string name="anime_player_back_results">検索結果に戻る</string>
+    <string name="anime_player_auto_badge">自動</string>
+    <string name="bangumi_settings_rules_disabled">無効</string>
 </resources>

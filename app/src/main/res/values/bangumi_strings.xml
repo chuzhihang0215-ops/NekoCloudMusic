@@ -179,4 +179,19 @@
     <string name="bangumi_settings_rules_failed">规则加载失败：%1$s</string>
     <string name="bangumi_settings_rules_captcha">需验证码</string>
     <string name="bangumi_settings_playback_note">播放链路已接入：规则源搜索、选集、WebView 视频源解析、ExoPlayer 播放与清晰度切换。弹幕需要 DanDanPlay AppId/Key，暂未启用。</string>
+
+    <string name="bangumi_settings_rules_enabled">已启用 %1$d / %2$d</string>
+    <string name="bangumi_settings_rules_all_on">全部启用</string>
+    <string name="bangumi_settings_rules_all_off">全部停用</string>
+    <string name="bangumi_settings_rules_filter">筛选规则</string>
+    <string name="bangumi_settings_rules_captcha_note">自动搜索会跳过需要验证码和已停用的规则；仍可手动选择。</string>
+
+    <string name="anime_player_auto_source">自动查找</string>
+    <string name="anime_player_auto_searching">正在搜索全部启用源…（%1$d/%2$d）</string>
+    <string name="anime_player_auto_empty">没有找到匹配条目；可以换源或手动搜索</string>
+    <string name="anime_player_auto_no_sources">没有可用片源（都被停用或需要验证码）</string>
+    <string name="anime_player_auto_search">自动查找全部启用源</string>
+    <string name="anime_player_back_results">返回搜索结果</string>
+    <string name="anime_player_auto_badge">自动</string>
+    <string name="bangumi_settings_rules_disabled">已停用</string>
 </resources>

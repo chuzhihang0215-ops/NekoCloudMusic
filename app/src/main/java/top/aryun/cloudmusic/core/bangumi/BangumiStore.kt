@@ -117,6 +117,17 @@ class BangumiStore(context: Context) {
         get() = prefs.getString("rules_url", DEFAULT_RULES_URL).orEmpty()
         set(value) = setting { putString("rules_url", value.trim()) }
 
+    /** 规则管理中关闭的片源；自动搜索会跳过这些规则。默认全部启用。 */
+    var disabledRules: Set<String>
+        get() = prefs.getStringSet("disabled_rules", emptySet())?.toSet() ?: emptySet()
+        set(value) = setting { putStringSet("disabled_rules", value) }
+
+    fun isRuleEnabled(name: String): Boolean = name !in disabledRules
+
+    fun setRuleEnabled(name: String, enabled: Boolean) {
+        disabledRules = if (enabled) disabledRules - name else disabledRules + name
+    }
+
     var mirrorEnabled: Boolean
         get() = prefs.getBoolean("mirror_enabled", false)
         set(value) = setting { putBoolean("mirror_enabled", value) }

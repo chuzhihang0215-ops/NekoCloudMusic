@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -288,11 +289,14 @@ private fun RuleSettings() {
     val context = LocalContext.current
     val store = AppGraph.bangumiStore
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val disabled = remember(settingsRev) { store.disabledRules }
     var url by remember { mutableStateOf(store.rulesUrl) }
     var rules by remember { mutableStateOf<List<AnimeRule>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var nonce by remember { mutableStateOf(0) }
+    var query by remember { mutableStateOf("") }
 
     LaunchedEffect(nonce) {
         loading = true
@@ -302,6 +306,9 @@ private fun RuleSettings() {
             .onFailure { error = it.message ?: "规则加载失败" }
         loading = false
     }
+
+    val enabledCount = rules.count { it.name !in disabled }
+    val filtered = rules.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
 
     SettingsGroupCard {
         Column(
@@ -338,6 +345,19 @@ private fun RuleSettings() {
                     onClick = { nonce++ },
                 ) { Text(stringResource(R.string.bangumi_settings_rules_refresh)) }
             }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(
+                    enabled = rules.isNotEmpty(),
+                    onClick = { store.disabledRules = emptySet() },
+                ) { Text(stringResource(R.string.bangumi_settings_rules_all_on)) }
+                TextButton(
+                    enabled = rules.isNotEmpty(),
+                    onClick = { store.disabledRules = rules.map { it.name }.toSet() },
+                ) { Text(stringResource(R.string.bangumi_settings_rules_all_off)) }
+            }
             if (loading) {
                 Text(
                     stringResource(R.string.anime_player_loading_rules),
@@ -353,7 +373,24 @@ private fun RuleSettings() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            rules.forEach { rule ->
+            Text(
+                stringResource(R.string.bangumi_settings_rules_enabled, enabledCount, rules.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(stringResource(R.string.bangumi_settings_rules_filter)) },
+                singleLine = true,
+            )
+            Text(
+                stringResource(R.string.bangumi_settings_rules_captcha_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            filtered.forEach { rule ->
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -374,8 +411,13 @@ private fun RuleSettings() {
                     }
                     Text(
                         "v" + rule.version,
+                        Modifier.padding(end = 6.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Switch(
+                        checked = rule.name !in disabled,
+                        onCheckedChange = { store.setRuleEnabled(rule.name, it) },
                     )
                 }
             }
