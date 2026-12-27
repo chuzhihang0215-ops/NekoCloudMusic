@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import top.aryun.cloudmusic.R
+import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.bangumi.BangumiStatus
@@ -181,6 +183,14 @@ fun BangumiDetailScreen(nav: NavController, id: Int) {
                                     )
                                 }
                             }
+                        }
+                    }
+                    item {
+                        Button(
+                            onClick = { nav.navigate(Routes.animePlay(item.id)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.bangumi_detail_play))
                         }
                     }
                     item {

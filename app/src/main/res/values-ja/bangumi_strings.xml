@@ -153,4 +153,30 @@
     <string name="bangumi_settings_back">戻る</string>
     <string name="bangumi_settings_quality">既定の画質</string>
     <string name="bangumi_settings_quality_desc">自動 / 1080P / 720P</string>
+
+    <string name="bangumi_detail_play">再生</string>
+    <string name="anime_player_title">再生</string>
+    <string name="anime_player_source">ソース</string>
+    <string name="anime_player_switch_source">ソース変更</string>
+    <string name="anime_player_searching">検索中…</string>
+    <string name="anime_player_no_results">このソースに一致するアニメはありません</string>
+    <string name="anime_player_loading_rules">ルールを読み込み中…</string>
+    <string name="anime_player_loading_chapters">エピソードを読み込み中…</string>
+    <string name="anime_player_load_failed">読み込み失敗：%1$s</string>
+    <string name="anime_player_resolving">動画ソースを解決中…</string>
+    <string name="anime_player_select_source">ソースを選択</string>
+    <string name="anime_player_select_result">作品を選択</string>
+    <string name="anime_player_quality">画質</string>
+    <string name="anime_player_quality_auto">自動</string>
+    <string name="anime_player_quality_unavailable">このソースは画質が 1 種類です</string>
+    <string name="anime_player_retry">再試行</string>
+    <string name="anime_player_rule_requires_captcha">認証が必要</string>
+    <string name="anime_player_no_playable">再生可能なエピソードがありません</string>
+    <string name="anime_player_episode">第 %1$d 話</string>
+    <string name="anime_player_now_playing">再生中：%1$s</string>
+    <string name="bangumi_settings_rules_refresh">ルール更新</string>
+    <string name="bangumi_settings_rules_count">%1$d 件のルールを読み込み</string>
+    <string name="bangumi_settings_rules_failed">ルールの読み込みに失敗：%1$s</string>
+    <string name="bangumi_settings_rules_captcha">要認証</string>
+    <string name="bangumi_settings_playback_note">再生に対応：ルール検索、エピソード選択、WebView ソース解決、ExoPlayer、画質切り替え。コメントは DanDanPlay AppId/Key が必要で未対応です。</string>
 </resources>

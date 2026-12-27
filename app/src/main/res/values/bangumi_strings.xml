@@ -153,4 +153,30 @@
     <string name="bangumi_settings_back">返回</string>
     <string name="bangumi_settings_quality">默认清晰度</string>
     <string name="bangumi_settings_quality_desc">自动 / 1080P / 720P</string>
+
+    <string name="bangumi_detail_play">播放</string>
+    <string name="anime_player_title">在线播放</string>
+    <string name="anime_player_source">片源</string>
+    <string name="anime_player_switch_source">换源</string>
+    <string name="anime_player_searching">正在搜索…</string>
+    <string name="anime_player_no_results">这个片源没有找到匹配的番剧</string>
+    <string name="anime_player_loading_rules">正在加载片源规则…</string>
+    <string name="anime_player_loading_chapters">正在加载剧集…</string>
+    <string name="anime_player_load_failed">加载失败：%1$s</string>
+    <string name="anime_player_resolving">正在解析视频源…</string>
+    <string name="anime_player_select_source">选择片源</string>
+    <string name="anime_player_select_result">选择番剧条目</string>
+    <string name="anime_player_quality">清晰度</string>
+    <string name="anime_player_quality_auto">自动</string>
+    <string name="anime_player_quality_unavailable">当前片源只有一档清晰度</string>
+    <string name="anime_player_retry">重试</string>
+    <string name="anime_player_rule_requires_captcha">需要验证码</string>
+    <string name="anime_player_no_playable">没有可播放的剧集</string>
+    <string name="anime_player_episode">第%1$d集</string>
+    <string name="anime_player_now_playing">正在播放：%1$s</string>
+    <string name="bangumi_settings_rules_refresh">刷新规则</string>
+    <string name="bangumi_settings_rules_count">已加载 %1$d 条规则</string>
+    <string name="bangumi_settings_rules_failed">规则加载失败：%1$s</string>
+    <string name="bangumi_settings_rules_captcha">需验证码</string>
+    <string name="bangumi_settings_playback_note">播放链路已接入：规则源搜索、选集、WebView 视频源解析、ExoPlayer 播放与清晰度切换。弹幕需要 DanDanPlay AppId/Key，暂未启用。</string>
 </resources>

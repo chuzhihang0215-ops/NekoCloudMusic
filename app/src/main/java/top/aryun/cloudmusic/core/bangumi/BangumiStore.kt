@@ -58,6 +58,20 @@ class BangumiStore(context: Context) {
         revision.value++
     }
 
+    // ---------- KazumiRules 缓存 ----------
+    fun rulesCache(baseUrl: String): String {
+        val url = prefs.getString("rules_cache_url", "").orEmpty()
+        if (url != baseUrl) return ""
+        return prefs.getString("rules_cache", "").orEmpty()
+    }
+
+    fun saveRulesCache(baseUrl: String, json: String) {
+        prefs.edit()
+            .putString("rules_cache_url", baseUrl)
+            .putString("rules_cache", json)
+            .apply()
+    }
+
     // ---------- 番剧设置（与 Kazumi 设置分类对应，部分播放/弹幕项先保存供后续接入） ----------
     var showRating: Boolean
         get() = prefs.getBoolean("show_rating", true)

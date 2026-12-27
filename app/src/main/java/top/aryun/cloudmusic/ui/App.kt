@@ -80,6 +80,7 @@ import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.screen.AccountCenterScreen
 import top.aryun.cloudmusic.ui.screen.AlbumScreen
 import top.aryun.cloudmusic.ui.screen.AnimeHomeScreen
+import top.aryun.cloudmusic.ui.screen.AnimePlayerScreen
 import top.aryun.cloudmusic.ui.screen.AnimeScheduleScreen
 import top.aryun.cloudmusic.ui.screen.AudioEffectsScreen
 import top.aryun.cloudmusic.ui.screen.ArtistScreen
@@ -114,6 +115,8 @@ object Routes {
     const val SCHEDULE = "schedule"
     const val BANGUMI = "bangumi/{id}"
     fun bangumi(id: Int) = "bangumi/$id"
+    const val ANIME_PLAY = "animePlay/{id}"
+    fun animePlay(id: Int) = "animePlay/$id"
     const val LIBRARY = "library"
     const val DYNAMICS = "dynamics"
     const val PLAYER = "player"
@@ -575,6 +578,15 @@ fun App() {
                     id = entry.arguments?.getInt("id") ?: 0,
                 )
             }
+            composable(
+                route = Routes.ANIME_PLAY,
+                arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            ) { entry ->
+                AnimePlayerScreen(
+                    nav = nav,
+                    subjectId = entry.arguments?.getInt("id") ?: 0,
+                )
+            }
             composable(Routes.SETTINGS) { SettingsScreen(nav) }
             composable(Routes.SETTINGS_SECTION) { entry ->
                 SettingsScreen(nav, initialSection = entry.arguments?.getString("section"))
@@ -611,6 +623,7 @@ fun App() {
             route != Routes.PLAYER &&
             route != Routes.LOGIN &&
             route != Routes.BILI_VIDEO &&
+            route != Routes.ANIME_PLAY &&
             route != Routes.LIVE_ROOM &&
             route != Routes.LISTEN_TOGETHER &&
             route != Routes.LISTEN_TOGETHER_DEBUG &&

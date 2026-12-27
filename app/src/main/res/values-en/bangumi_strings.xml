@@ -153,4 +153,30 @@
     <string name="bangumi_settings_back">Back</string>
     <string name="bangumi_settings_quality">Default quality</string>
     <string name="bangumi_settings_quality_desc">Auto / 1080P / 720P</string>
+
+    <string name="bangumi_detail_play">Play</string>
+    <string name="anime_player_title">Watch</string>
+    <string name="anime_player_source">Source</string>
+    <string name="anime_player_switch_source">Change source</string>
+    <string name="anime_player_searching">Searching…</string>
+    <string name="anime_player_no_results">No matching anime on this source</string>
+    <string name="anime_player_loading_rules">Loading rules…</string>
+    <string name="anime_player_loading_chapters">Loading episodes…</string>
+    <string name="anime_player_load_failed">Failed: %1$s</string>
+    <string name="anime_player_resolving">Resolving video source…</string>
+    <string name="anime_player_select_source">Choose a source</string>
+    <string name="anime_player_select_result">Choose a result</string>
+    <string name="anime_player_quality">Quality</string>
+    <string name="anime_player_quality_auto">Auto</string>
+    <string name="anime_player_quality_unavailable">Only one quality is available</string>
+    <string name="anime_player_retry">Retry</string>
+    <string name="anime_player_rule_requires_captcha">Captcha required</string>
+    <string name="anime_player_no_playable">No playable episodes</string>
+    <string name="anime_player_episode">Episode %1$d</string>
+    <string name="anime_player_now_playing">Playing: %1$s</string>
+    <string name="bangumi_settings_rules_refresh">Refresh rules</string>
+    <string name="bangumi_settings_rules_count">%1$d rules loaded</string>
+    <string name="bangumi_settings_rules_failed">Rule load failed: %1$s</string>
+    <string name="bangumi_settings_rules_captcha">Captcha</string>
+    <string name="bangumi_settings_playback_note">Playback is connected: rule-source search, episode selection, WebView source resolution, ExoPlayer and quality switching. Danmaku requires DanDanPlay AppId/Key and is not enabled yet.</string>
 </resources>
