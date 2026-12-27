@@ -920,7 +920,7 @@ private fun UiStyleOptionRow(
 ) {
     val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.65f else 0.2f)
     val bgColor = when {
-        selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (AppTheme.isLiquidGlass) 0.75f else 0.5f)
+        selected -> if (AppTheme.isLiquidGlass) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (AppTheme.isLiquidGlass) 0.45f else 0.55f)
     }
     Row(
