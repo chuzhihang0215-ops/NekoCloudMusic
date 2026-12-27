@@ -90,7 +90,8 @@ class SessionStore(context: Context) {
         }
         Source.KUWO -> {
             val c = cookieMap(source)
-            !c["userid"].isNullOrBlank() && !c["sid"].isNullOrBlank()
+            !c["userid"].isNullOrBlank() &&
+                (!c["sid"].isNullOrBlank() || !c["websid"].isNullOrBlank())
         }
         Source.KUGOU -> {
             val c = cookieMap(source)

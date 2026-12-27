@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.update.UpdateCheckOutcome
 import top.aryun.cloudmusic.core.update.UpdateChecker
 import top.aryun.cloudmusic.core.update.UpdateRelease
 import java.io.File
@@ -45,8 +46,10 @@ fun UpdatePromptHost() {
     LaunchedEffect(Unit) {
         // 避开冷启动首帧与首屏接口竞争
         delay(4_000)
-        val found = runCatching { UpdateChecker.checkLatest() }.getOrNull()
-        if (found != null) release = found
+        when (val outcome = runCatching { UpdateChecker.check(manual = false) }.getOrNull()) {
+            is UpdateCheckOutcome.Available -> release = outcome.release
+            else -> Unit
+        }
     }
     release?.let { update ->
         UpdateDialog(
@@ -61,10 +64,11 @@ fun UpdatePromptHost() {
 }
 
 @Composable
-private fun UpdateDialog(
+fun UpdateDialog(
     release: UpdateRelease,
     onDismiss: () -> Unit,
     onNever: () -> Unit,
+    isAuto: Boolean = true,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -204,7 +208,9 @@ private fun UpdateDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onNever) { Text(never) }
+                if (isAuto) {
+                    TextButton(onClick = onNever) { Text(never) }
+                }
             },
         )
     }

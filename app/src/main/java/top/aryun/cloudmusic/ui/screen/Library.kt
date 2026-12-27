@@ -77,6 +77,7 @@ import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
+import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
 import top.aryun.cloudmusic.core.net.YouTubeApi
@@ -121,6 +122,10 @@ fun LibraryScreen(nav: NavController) {
     var biliCollected by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var qqPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var qqTip by remember { mutableStateOf<String?>(null) }
+    var kuwoLikes by remember { mutableStateOf<Playlist?>(null) }
+    var kuwoPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var kuwoRecommended by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var kuwoTip by remember { mutableStateOf<String?>(null) }
     var youtubePlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
 
@@ -324,6 +329,35 @@ fun LibraryScreen(nav: NavController) {
                     qqTip = context.getString(R.string.lib_qq_tip_login)
                     qqPlaylists = runCatching { QQApi.recommendedPlaylists(12) }
                         .getOrDefault(emptyList())
+                }
+                loading = false
+            }
+
+            LibraryTab.KUWO -> {
+                loading = true
+                if (store.isLoggedIn(Source.KUWO)) {
+                    val result = runCatching { KuwoApi.userPlaylists() }.getOrNull()
+                    kuwoLikes = result?.likes
+                    kuwoPlaylists = result?.playlists.orEmpty()
+                    if (kuwoLikes == null && kuwoPlaylists.isEmpty()) {
+                        val recommended = runCatching { KuwoApi.recommendedPlaylists() }
+                            .getOrDefault(emptyList())
+                        kuwoRecommended = recommended
+                        kuwoTip = if (recommended.isNotEmpty()) {
+                            context.getString(R.string.lib_kuwo_tip_fallback)
+                        } else {
+                            null
+                        }
+                    } else {
+                        kuwoRecommended = emptyList()
+                        kuwoTip = null
+                    }
+                } else {
+                    kuwoLikes = null
+                    kuwoPlaylists = emptyList()
+                    kuwoRecommended = runCatching { KuwoApi.recommendedPlaylists() }
+                        .getOrDefault(emptyList())
+                    kuwoTip = null
                 }
                 loading = false
             }
@@ -610,6 +644,34 @@ fun LibraryScreen(nav: NavController) {
                 },
             )
 
+            LibraryTab.KUWO -> SourcePane(
+                loading = loading,
+                tip = kuwoTip,
+                loggedIn = store.isLoggedIn(Source.KUWO),
+                loginRoute = Routes.loginSource(Source.KUWO),
+                nav = nav,
+                empty = kuwoLikes == null && kuwoPlaylists.isEmpty() && kuwoRecommended.isEmpty(),
+                loginText = stringResource(R.string.lib_kuwo_empty),
+                emptyText = stringResource(R.string.lib_kuwo_empty_in),
+                loginIcon = Icons.Filled.MusicNote,
+                headerTitle = "",
+                content = {
+                    if (kuwoLikes != null) likesEntry(kuwoLikes, Source.KUWO, nav)
+                    if (kuwoPlaylists.isNotEmpty()) {
+                        item { SectionHeader(title = stringResource(R.string.lib_my_playlists)) }
+                        items(kuwoPlaylists.chunked(2), key = { it.first().key }) { pair ->
+                            PlaylistGrid(pair, nav)
+                        }
+                    }
+                    if (kuwoRecommended.isNotEmpty()) {
+                        item { SectionHeader(title = stringResource(R.string.lib_recommended)) }
+                        items(kuwoRecommended.chunked(2), key = { it.first().key }) { pair ->
+                            PlaylistGrid(pair, nav)
+                        }
+                    }
+                },
+            )
+
             LibraryTab.YOUTUBE -> SourcePane(
                 loading = loading,
                 tip = null,
@@ -642,6 +704,7 @@ private enum class LibraryTab(@StringRes val label: Int) {
     KUGOU(R.string.lib_tab_kugou),
     BILIBILI(R.string.lib_tab_bili),
     QQ(R.string.lib_tab_qq),
+    KUWO(R.string.lib_tab_kuwo),
     YOUTUBE(R.string.lib_tab_youtube),
 }
 

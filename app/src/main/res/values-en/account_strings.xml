@@ -75,6 +75,10 @@
     <string name="lib_tab_kugou">Kugou Music</string>
     <string name="lib_tab_bili">Bilibili</string>
     <string name="lib_tab_qq">QQ Music</string>
+    <string name="lib_tab_kuwo">Kuwo</string>
+    <string name="lib_kuwo_empty">Sign in to Kuwo Music to view your playlists</string>
+    <string name="lib_kuwo_empty_in">No Kuwo Music playlists yet</string>
+    <string name="lib_kuwo_tip_fallback">Could not load your Kuwo playlists, showing recommendations instead</string>
     <string name="lib_tab_youtube">YouTube</string>
 
     <!-- Recently played / Local -->

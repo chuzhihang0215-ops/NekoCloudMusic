@@ -252,16 +252,11 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Settings → Quality: the old sound effects moved here, plus equalizer presets, bass boost, virtualizer and reverb (not supported on every device)
-2. Settings → Lyrics: new line-by-line animation, inactive-line opacity and active-line scale; active/inactive transitions are smooth
-3. Settings → Theme: new player style (Classic / Immersive / Apple Music), cover flip animation and backdrop blur
-4. Player more menu: added MV, album, artist, lyrics, sound effects, sleep timer, interface settings and cast/output (DLNA device search, system audio output settings and system cast settings); Kugou quality is available directly in the quality menu
-5. Player cover now flips in 3D when the song changes, with press feedback
-6. Update reminder: checks GitHub Releases after startup and shows a dialog when an update exists; Sure = in-app download and installer, Later = skip for now, Never = disable automatic checks
-7. Settings → Accounts → Me: Kugou listening level, total listening-time progress, TVIP / Concept VIP, login devices, blacklist, listening preferences, local year summary, account management and switch account
-8. Every source account card (NetEase / Kugou / bilibili / QQ Music / Kuwo / YouTube) now has Switch account
-9. The onboarding Start button now has a scale/fade animation and a NeriPlayer-style confetti celebration
-10. Added page transition animations and enabled system predictive back</string>
+    <string name="set_changelog_body">1. Settings → About now has Check for updates: manually query GitHub Releases and show up-to-date, failed or found a new version
+2. Automatic checks still run silently after startup; manual checks bypass the reminder switch and 12-hour throttle
+3. Library now has a Kuwo Music tab showing My playlists and Likes; playlists open and play normally
+4. Falls back to recommended playlists when Kuwo is signed out or the playlist request fails
+5. Recognizes websid sessions written by Kuwo web WeChat login</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>

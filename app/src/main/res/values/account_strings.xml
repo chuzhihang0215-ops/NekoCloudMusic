@@ -85,6 +85,10 @@
     <string name="lib_tab_kugou">酷狗</string>
     <string name="lib_tab_bili">B站</string>
     <string name="lib_tab_qq">QQ 音乐</string>
+    <string name="lib_tab_kuwo">酷我</string>
+    <string name="lib_kuwo_empty">登录酷我音乐查看我的歌单</string>
+    <string name="lib_kuwo_empty_in">还没有酷我音乐歌单</string>
+    <string name="lib_kuwo_tip_fallback">暂未取到你的酷我歌单，已展示推荐歌单</string>
     <string name="lib_tab_youtube">YouTube</string>
 
     <!-- 最近播放 / 本地 -->

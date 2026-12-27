@@ -102,7 +102,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             when (source) {
                 Source.NETEASE -> NeteaseApi.playlistDetail(id)
                 Source.QQ -> QQApi.playlistDetail(id)
-                Source.KUWO -> null
+                Source.KUWO -> KuwoApi.playlistDetail(id)
                 Source.KUGOU -> KugouApi.findPlaylist(id)
                 Source.BILIBILI -> BiliApi.folderInfo(id)
                 Source.YOUTUBE -> YouTubeApi.playlistDetail(id)
@@ -151,7 +151,7 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
             when (source) {
                 Source.NETEASE -> NeteaseApi.playlistTracks(id, page = p, pageSize = pageSize)
                 Source.QQ -> QQApi.playlistTracks(id)
-                Source.KUWO -> Paged(emptyList(), 0, 1, false)
+                Source.KUWO -> KuwoApi.playlistTracks(id, page = p, pageSize = pageSize)
                 Source.KUGOU -> KugouApi.playlistTracks(id, page = p, pageSize = pageSize)
                 Source.BILIBILI -> BiliApi.folderTracks(id, page = p, pageSize = 20)
                 Source.YOUTUBE -> YouTubeApi.playlistTracks(id, page = p, pageSize = 20)

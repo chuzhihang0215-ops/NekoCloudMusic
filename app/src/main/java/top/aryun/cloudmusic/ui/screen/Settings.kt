@@ -96,6 +96,9 @@ import kotlinx.coroutines.withContext
 import top.aryun.cloudmusic.BuildConfig
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.update.UpdateCheckOutcome
+import top.aryun.cloudmusic.core.update.UpdateChecker
+import top.aryun.cloudmusic.core.update.UpdateRelease
 import top.aryun.cloudmusic.core.data.SessionStore
 import top.aryun.cloudmusic.core.model.LyricLine
 import top.aryun.cloudmusic.core.model.Source
@@ -105,6 +108,7 @@ import top.aryun.cloudmusic.player.AudioCache
 import top.aryun.cloudmusic.player.CrossSourceMatch
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.util.AppLocale
@@ -1848,11 +1852,22 @@ private const val APP_ICON_SIZE = 144
 private fun AboutSection() {
     val context = LocalContext.current
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    val scope = rememberCoroutineScope()
 
     // 版本更新内容：每次进「关于」都自动弹一次，不给「不再提示」
     var showChangelog by remember { mutableStateOf(true) }
     var updateReminder by remember { mutableStateOf(AppGraph.store.updateReminderEnabled) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var manualRelease by remember { mutableStateOf<UpdateRelease?>(null) }
     if (showChangelog) ChangelogDialog(onDismiss = { showChangelog = false })
+    manualRelease?.let { release ->
+        UpdateDialog(
+            release = release,
+            onDismiss = { manualRelease = null },
+            onNever = { manualRelease = null },
+            isAuto = false,
+        )
+    }
 
     // 版本号末尾的 beta 之类标记单独排成斜体，正文部分保持常规字重
     val (versionBase, versionTag) = splitVersionTag(BuildConfig.VERSION_NAME)
@@ -1914,6 +1929,51 @@ private fun AboutSection() {
                     AppGraph.store.updateReminderEnabled = it
                 },
             )
+            GroupDivider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !checkingUpdate) {
+                        checkingUpdate = true
+                        scope.launch {
+                            when (val outcome = runCatching {
+                                UpdateChecker.check(manual = true)
+                            }.getOrNull()) {
+                                is UpdateCheckOutcome.Available -> manualRelease = outcome.release
+                                UpdateCheckOutcome.UpToDate -> Toast.makeText(
+                                    context,
+                                    R.string.update_up_to_date,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                                else -> Toast.makeText(
+                                    context,
+                                    R.string.update_check_failed,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                            checkingUpdate = false
+                        }
+                    }
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.update_manual_check),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = textColor,
+                )
+                if (checkingUpdate) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
+                    )
+                }
+            }
         }
     }
 

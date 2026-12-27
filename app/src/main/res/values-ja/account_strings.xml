@@ -75,6 +75,10 @@
     <string name="lib_tab_kugou">Kugou Music</string>
     <string name="lib_tab_bili">bilibili</string>
     <string name="lib_tab_qq">QQ ミュージック</string>
+    <string name="lib_tab_kuwo">Kuwo</string>
+    <string name="lib_kuwo_empty">Kuwo ミュージックにログインしてプレイリストを見る</string>
+    <string name="lib_kuwo_empty_in">Kuwo ミュージックのプレイリストはまだありません</string>
+    <string name="lib_kuwo_tip_fallback">Kuwo のプレイリストを取得できなかったため、おすすめを表示しています</string>
     <string name="lib_tab_youtube">YouTube</string>
 
     <!-- 最近播放 / 本地 -->

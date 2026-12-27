@@ -31,8 +31,16 @@ data class UpdateRelease(
     val apkSize: Long,
 )
 
+/** 一次检查的结果，供自动检查静默处理、手动检查给出提示。 */
+sealed interface UpdateCheckOutcome {
+    data class Available(val release: UpdateRelease) : UpdateCheckOutcome
+    data object UpToDate : UpdateCheckOutcome
+    data object Failed : UpdateCheckOutcome
+    data object Skipped : UpdateCheckOutcome
+}
+
 /**
- * 新版本检查。参考 md3Music 的做法：
+ * 新版本检查。参考 md3Music / PiliPlus 的做法：
  * - 启动后延迟检查一次；
  * - 12 小时内不重复查询；
  * - 仅在远端版本比当前版本新时弹窗；
@@ -52,20 +60,25 @@ object UpdateChecker {
 
     /**
      * 检查最新版本。
-     * @param force 手动检查时忽略「12 小时」与「新版本提醒开关」限制。
-     * 检查失败或没有新版本时返回 null，调用方应静默。
+     * @param manual 手动检查时忽略「12 小时」与「新版本提醒开关」限制，并返回可提示的结果；
+     *               自动检查失败/无更新时静默，由调用方决定不弹窗。
      */
-    suspend fun checkLatest(force: Boolean = false): UpdateRelease? = withContext(Dispatchers.IO) {
+    suspend fun check(manual: Boolean = false): UpdateCheckOutcome = withContext(Dispatchers.IO) {
         val store = AppGraph.store
-        if (!force && !store.updateReminderEnabled) return@withContext null
         val now = System.currentTimeMillis()
-        if (!force && now - store.updateLastCheckMs < CHECK_INTERVAL_MS) return@withContext null
+        if (!manual) {
+            if (!store.updateReminderEnabled) return@withContext UpdateCheckOutcome.Skipped
+            if (now - store.updateLastCheckMs < CHECK_INTERVAL_MS) return@withContext UpdateCheckOutcome.Skipped
+        }
 
         val release = runCatching { fetchLatest() }.getOrNull()
         store.updateLastCheckMs = now
-        if (release == null) return@withContext null
-        if (!isNewer(release.version, BuildConfig.VERSION_NAME)) return@withContext null
-        release
+        if (release == null) return@withContext UpdateCheckOutcome.Failed
+        if (isNewer(release.version, BuildConfig.VERSION_NAME)) {
+            UpdateCheckOutcome.Available(release)
+        } else {
+            UpdateCheckOutcome.UpToDate
+        }
     }
 
     private fun fetchLatest(): UpdateRelease? {
