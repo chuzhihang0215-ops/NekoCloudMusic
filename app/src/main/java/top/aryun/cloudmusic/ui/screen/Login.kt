@@ -3,10 +3,6 @@ package top.aryun.cloudmusic.ui.screen
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import android.webkit.JavascriptInterface
-import android.widget.Toast
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -69,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -281,31 +278,80 @@ private val QQ_COOKIE_URLS = listOf(
 
 @Composable
 private fun QQWebLoginContent(nav: NavController) {
-    // 每次进入生成新的 OAuth state，使用手机端 display=mobile 授权页（带「一键登录」）
-    val oauthState = remember { QqLoginBridge.randomState() }
-    val startUrl = remember { QqLoginBridge.buildMobileAuthorizeUrl(oauthState) }
-    WebLoginContent(
-        nav = nav,
-        startUrl = startUrl,
-        cookieUrls = QQ_COOKIE_URLS,
-        clearKeys = listOf(
-            "uin", "wxuin", "qm_keyst", "qqmusic_key",
-            "skey", "p_skey", "pt2gguin", "lskey",
-        ),
-        requiredKey = "qm_keyst",
-        required = { cookies ->
-            val uin = cookies["uin"].orEmpty().filter { it.isDigit() }
-            uin.isNotEmpty() && uin != "0" &&
-                (!cookies["qm_keyst"].isNullOrBlank() || !cookies["qqmusic_key"].isNullOrBlank())
-        },
-        hint = stringResource(R.string.lgn_qq_web_hint),
-        desktopUa = false,
-        qqOneTapLogin = true,
-        clearDomains = listOf(null, ".qq.com", "qq.com", ".y.qq.com", "y.qq.com"),
-    ) { cookies ->
-        AppGraph.store.saveCookies(Source.QQ, cookies)
-        val uin = cookies["uin"].orEmpty().filter { it.isDigit() }
-        if (uin.isNotEmpty()) AppGraph.store.saveDisplayName(Source.QQ, "QQ $uin")
+    val context = LocalContext.current
+    val oneTapStatus by QqLoginBridge.statusText.collectAsStateWithLifecycle()
+    val successTick by QqLoginBridge.successTick.collectAsStateWithLifecycle()
+
+    // 一键登录成功后自动关闭登录页；离开页面时停止后台轮询
+    LaunchedEffect(successTick) {
+        if (successTick > 0) {
+            nav.popBackStack()
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { QqLoginBridge.stopPolling() }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text(
+                    stringResource(R.string.lgn_qq_onekey_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { QqLoginBridge.startOneTapLogin(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.lgn_qq_onekey_btn))
+                }
+                if (oneTapStatus.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        oneTapStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        Text(
+            "下方为网页登录兜底（可切换 QQ 密码登录 / 网页扫码）：",
+            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Box(Modifier.weight(1f)) {
+            WebLoginContent(
+                nav = nav,
+                startUrl = QQ_LOGIN_URL,
+                cookieUrls = QQ_COOKIE_URLS,
+                clearKeys = listOf("uin", "wxuin", "qm_keyst", "qqmusic_key"),
+                requiredKey = "qm_keyst",
+                required = { cookies ->
+                    val uin = cookies["uin"].orEmpty().filter { it.isDigit() }
+                    uin.isNotEmpty() && uin != "0" &&
+                        (!cookies["qm_keyst"].isNullOrBlank() || !cookies["qqmusic_key"].isNullOrBlank())
+                },
+                hint = stringResource(R.string.lgn_qq_web_hint),
+                desktopUa = true,
+                clearDomains = listOf(null, ".qq.com", "qq.com", ".y.qq.com", "y.qq.com"),
+            ) { cookies ->
+                AppGraph.store.saveCookies(Source.QQ, cookies)
+                val uin = cookies["uin"].orEmpty().filter { it.isDigit() }
+                if (uin.isNotEmpty()) AppGraph.store.saveDisplayName(Source.QQ, "QQ $uin")
+            }
+        }
     }
 }
 
@@ -636,7 +682,6 @@ private fun WebLoginContent(
     requiredKey: String,
     hint: String,
     desktopUa: Boolean = false,
-    qqOneTapLogin: Boolean = false,
     clearDomains: List<String?> = listOf(null, ".music.163.com"),
     required: (Map<String, String>) -> Boolean = {
         !it[requiredKey].isNullOrBlank()
@@ -650,117 +695,12 @@ private fun WebLoginContent(
     var status by remember { mutableStateOf(hint) }
     var done by remember { mutableStateOf(false) }
 
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
-    fun triggerNativeQqLaunch(showProgress: Boolean): Boolean {
-        val launched = runCatching {
-            QqLoginBridge.launchExternalScheme(context, QqLoginBridge.buildDirectQloginUrl())
-        }.getOrDefault(false)
-        if (showProgress) {
-            status = context.getString(
-                if (launched) R.string.lgn_qq_launching else R.string.lgn_qq_not_installed,
-            )
-        }
-        if (!launched) {
-            Toast.makeText(context, R.string.lgn_qq_not_installed, Toast.LENGTH_LONG).show()
-        }
-        return launched
-    }
-
-    // JS 桥：拦截网页内 iframe / JS 拉起的 wtloginmqq，改为原生直接 startActivity 拉起 QQ
-    val qqJsBridge = remember {
-        object {
-            @JavascriptInterface
-            fun openQqUrl(url: String?) {
-                if (url.isNullOrBlank()) return
-                mainHandler.post {
-                    runCatching { QqLoginBridge.launchExternalScheme(context, url) }
-                }
-            }
-
-            @JavascriptInterface
-            fun clickOneKey() {
-                mainHandler.post { triggerNativeQqLaunch(showProgress = true) }
-            }
-        }
-    }
-
-    fun handleOverrideUrl(rawUrl: String?): Boolean {
-        val url = rawUrl.orEmpty()
-        val scheme = Uri.parse(url).scheme?.lowercase()
-        if (scheme == "http" || scheme == "https") return false
-        if (qqOneTapLogin) {
-            val launched = runCatching {
-                QqLoginBridge.launchExternalScheme(context, url)
-            }.getOrDefault(false)
-            if (!launched && url.startsWith("wtloginmqq", ignoreCase = true)) {
-                Toast.makeText(context, R.string.lgn_qq_not_installed, Toast.LENGTH_LONG).show()
-            }
-        }
-        return true
-    }
-
-    if (qqOneTapLogin) {
-        // QQ 在 App 内完成授权后，通过自定义 scheme 把目标 URL 交回这里继续跳转
-        LaunchedEffect(Unit) {
-            QqLoginBridge.pendingTarget.collect { target ->
-                if (!target.isNullOrBlank()) {
-                    QqLoginBridge.consumeTarget()
-                    status = context.getString(R.string.lgn_qq_callback_loading)
-                    holder[0]?.loadUrl(target)
-                }
-            }
-        }
-    }
-
-    fun readCookies(): Map<String, String> {
-        val cm = CookieManager.getInstance()
-        val out = linkedMapOf<String, String>()
-        cookieUrls.forEach { url ->
-            cm.getCookie(url)?.split(";")?.forEach { pair ->
-                val i = pair.indexOf('=')
-                if (i > 0) out[pair.substring(0, i).trim()] = pair.substring(i + 1).trim()
-            }
-        }
-        return out
-    }
-
     Column(Modifier.fillMaxSize()) {
         if (loading) {
             LinearProgressIndicator(
                 progress = { progress / 100f },
                 modifier = Modifier.fillMaxWidth(),
             )
-        }
-        if (qqOneTapLogin) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.lgn_qq_onekey_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = { triggerNativeQqLaunch(showProgress = true) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.lgn_qq_onekey_btn))
-                    }
-                    OutlinedButton(onClick = { holder[0]?.loadUrl(startUrl) }) {
-                        Icon(
-                            Icons.Filled.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.lgn_qq_refresh_qr))
-                    }
-                }
-            }
         }
         Box(
             Modifier
@@ -771,9 +711,6 @@ private fun WebLoginContent(
                 factory = { ctx ->
                     WebView(ctx).apply {
                         holder[0] = this
-                        if (qqOneTapLogin) {
-                            addJavascriptInterface(qqJsBridge, "AndroidQQLogin")
-                        }
                         settings.apply {
                             javaScriptEnabled = true
                             domStorageEnabled = true
@@ -797,13 +734,10 @@ private fun WebLoginContent(
 
                         webViewClient = object : WebViewClient() {
                             @Deprecated("Deprecated in Java")
-                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
-                                handleOverrideUrl(url)
-
-                            override fun shouldOverrideUrlLoading(
-                                view: WebView?,
-                                request: WebResourceRequest?,
-                            ): Boolean = handleOverrideUrl(request?.url?.toString())
+                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                                val scheme = Uri.parse(url.orEmpty()).scheme?.lowercase()
+                                return scheme != "http" && scheme != "https"
+                            }
 
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                 super.onPageStarted(view, url, favicon)
@@ -813,44 +747,6 @@ private fun WebLoginContent(
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 super.onPageFinished(view, url)
                                 loading = false
-                                CookieManager.getInstance().flush()
-                                if (qqOneTapLogin && view != null) {
-                                    // 拦截网页「一键登录」点击与 iframe 拉起：网页自带的 doOneKey 会卡在 authdata 等待上，
-                                    // 这里改成捕获阶段直接走原生 QQ 拉起，保证点按必有响应。
-                                    val hookJs = """
-                                        (function(){
-                                          try {
-                                            if (window.AndroidQQLogin && !window.__nekQqHooked) {
-                                              window.__nekQqHooked = true;
-                                              document.addEventListener('click', function(ev){
-                                                try {
-                                                  var el = ev.target;
-                                                  for (var i=0; el && i<5; i++, el=el.parentElement) {
-                                                    if (el.id === 'onekey' || (el.getAttribute && el.getAttribute('href') && String(el.getAttribute('href')).indexOf('wtloginmqq') === 0)) {
-                                                      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
-                                                      window.AndroidQQLogin.clickOneKey();
-                                                      return false;
-                                                    }
-                                                  }
-                                                } catch(e){}
-                                              }, true);
-                                            }
-                                            if (window.pt && window.pt.nativeApi && !window.pt.nativeApi.__nekWrapped) {
-                                              window.pt.nativeApi.__nekWrapped = true;
-                                              var orig = window.pt.nativeApi.callSchemaByIFrame;
-                                              window.pt.nativeApi.callSchemaByIFrame = function(u){
-                                                if (u && String(u).indexOf('wtloginmqq') === 0 && window.AndroidQQLogin) {
-                                                  window.AndroidQQLogin.openQqUrl(String(u));
-                                                  return;
-                                                }
-                                                return orig.apply(this, arguments);
-                                              };
-                                            }
-                                          } catch(e){}
-                                        })();
-                                    """.trimIndent()
-                                    view.evaluateJavascript(hookJs, null)
-                                }
                             }
                         }
                         webChromeClient = object : WebChromeClient() {
@@ -863,9 +759,6 @@ private fun WebLoginContent(
                     }
                 },
                 onRelease = { wv ->
-                    if (qqOneTapLogin) {
-                        runCatching { wv.removeJavascriptInterface("AndroidQQLogin") }
-                    }
                     wv.stopLoading()
                     wv.destroy()
                     holder[0] = null
