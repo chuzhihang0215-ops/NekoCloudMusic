@@ -5,20 +5,20 @@ import android.net.Uri
 import java.security.SecureRandom
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.CookieJar
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -28,20 +28,12 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.model.Source
 
 /**
- * QQ 一键登录（本机拉起手机 QQ 确认授权，不需要截图扫码、不跳转外部浏览器）：
- *
- * 1. 原生 OkHttp 请求官方 `ptqrshow` 取得二维码 PNG 与 `qrsig` Cookie，用项目自带的 ZXing 解出二维码原文
- *    （形如 `http://txz.qq.com/p?k=<32位key>&f=716027609`）。
- * 2. 用 `wtloginmqq://ptlogin/qlogin?qrcode=<qr原文>&schemacallback=...` 直接拉起手机 QQ 的扫码授权确认页。
- *    这条路径由 QQ 的 QrCodeWebQuickAuthHandler 在 QQ 内部走 SSO 给二维码盖章，不会像 `p=` 参数那样完成后
- *    把票据扔给外部浏览器导致弹“默认应用选择”。
- * 3. 同时 App 后台按官方参数轮询 `ptqrlogin`，用户点「确认登录」后轮询拿到状态 `0` 与 `check_sig` 地址，
- *    接着原生跑完 `check_sig`（拿 `p_skey`）→ `graph.qq.com/oauth2.0/authorize`（拿 OAuth `code`）→
- *    `musicu.fcg` 的 `QQConnectLogin.LoginServer.QQLogin`（拿 `musickey`）→ 组装 Cookie 存入 SessionStore。
+ * QQ 官方扫码登录（一键存码到相册并拉起本机 QQ 扫一扫）：
+ * 扫码在 QQ 内走真实扫一扫确认流程，成功后 App 后台原生轮询 `ptqrlogin` 拿到 `check_sig` 地址，
+ * 用【按 Domain 隔离】的 Cookie Jar 跟随 `check_sig` → `login_jump` 跳转收集 `.qq.com` 的 `p_skey`，
+ * 再换 OAuth `code` 与 `musickey` 落盘到 SessionStore。
  */
 object QqLoginBridge {
-    private const val CALLBACK_SCHEME = "nekocloudmusic"
-
     private const val CLIENT_ID = "100497308"
     private const val PT_APP_ID = "716027609"
     private const val DAID = "383"
@@ -65,7 +57,6 @@ object QqLoginBridge {
     private val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollJob: Job? = null
 
-    /** 当前展示的二维码 PNG（与后台正在轮询的 qrsig 对应）。 */
     val qrPng = MutableStateFlow<ByteArray?>(null)
     val statusText = MutableStateFlow("")
     val successTick = MutableStateFlow(0)
@@ -78,11 +69,13 @@ object QqLoginBridge {
 
     private fun trace(line: String) {
         android.util.Log.w("QqLogin", line)
-        runCatching { traceFile?.appendText(System.currentTimeMillis().toString().takeLast(6) + " " + line + "\n") }
+        runCatching {
+            traceFile?.appendText(System.currentTimeMillis().toString().takeLast(6) + " " + line + "\n")
+        }
     }
 
     fun handleIntent(intent: android.content.Intent?) {
-        // 兼容回跳深链唤起前台，无需处理参数（登录由原生轮询完成）。
+        // 深链仅用于唤起前台，扫码结果由原生轮询消费。
     }
 
     fun stopPolling() {
@@ -90,25 +83,112 @@ object QqLoginBridge {
         pollJob = null
     }
 
-    /** 拉取一张官方 QQ 登录二维码并在后台轮询扫码/确认结果。 */
+    /** 简易 RFC6265 Cookie Jar：按 name+domain+path 区分，子域名的删除不会误删父域 .qq.com 的有效 Cookie。 */
+    private class JarCookie(
+        val name: String,
+        val value: String,
+        val domain: String,
+        val hostOnly: Boolean,
+        val path: String,
+    )
+
+    private class DomainCookieJar {
+        private val cookies = LinkedHashMap<String, JarCookie>()
+
+        @Synchronized
+        fun absorb(headers: List<String>, requestHost: String) {
+            for (header in headers) {
+                val parts = header.split(';')
+                val first = parts[0]
+                val eq = first.indexOf('=')
+                if (eq <= 0) continue
+                val name = first.substring(0, eq).trim()
+                val value = first.substring(eq + 1).trim()
+                if (name.isEmpty()) continue
+
+                var domain = requestHost.lowercase()
+                var hostOnly = true
+                var path = "/"
+                var maxAgeZero = false
+                for (attr in parts.drop(1)) {
+                    val a = attr.trim()
+                    val aeq = a.indexOf('=')
+                    val key = (if (aeq > 0) a.substring(0, aeq) else a).trim().lowercase()
+                    val av = if (aeq > 0) a.substring(aeq + 1).trim() else ""
+                    when (key) {
+                        "domain" -> {
+                            if (av.isNotBlank()) {
+                                domain = av.removePrefix(".").lowercase()
+                                hostOnly = false
+                            }
+                        }
+                        "path" -> if (av.isNotBlank()) path = av
+                        "max-age" -> if (av.trim().toLongOrNull() == 0L) maxAgeZero = true
+                    }
+                }
+                val mapKey = "$name|$domain|$path"
+                val lowerVal = value.lowercase()
+                if (maxAgeZero || value.isEmpty() || lowerVal == "deleted") {
+                    cookies.remove(mapKey)
+                } else {
+                    cookies[mapKey] = JarCookie(name, value, domain, hostOnly, path)
+                }
+            }
+        }
+
+        @Synchronized
+        fun headerFor(url: String): String {
+            val uri = Uri.parse(url)
+            val host = uri.host.orEmpty().lowercase()
+            val reqPath = uri.path.orEmpty().ifBlank { "/" }
+            val matched = cookies.values.filter { c ->
+                val domainOk = if (c.hostOnly) host == c.domain else (host == c.domain || host.endsWith("." + c.domain))
+                val pathOk = reqPath.startsWith(c.path.trimEnd('/').ifEmpty { "/" }) || c.path == "/"
+                domainOk && pathOk
+            }
+            // 同名不同域时按更长（更精确）的 domain 排前面
+            return matched.sortedByDescending { it.domain.length }
+                .joinToString("; ") { "${it.name}=${it.value}" }
+        }
+
+        @Synchronized
+        fun getValue(name: String, preferDomain: String = ""): String {
+            val list = cookies.values.filter { it.name == name }
+            val exact = list.filter { preferDomain.isNotBlank() && (it.domain == preferDomain.removePrefix(".") || preferDomain.removePrefix(".").endsWith("." + it.domain)) }
+            return (exact.firstOrNull() ?: list.sortedByDescending { it.domain.length }.firstOrNull())?.value.orEmpty()
+        }
+
+        @Synchronized
+        fun names(): String = cookies.values.map { "${it.name}@${it.domain}" }.distinct().joinToString(",")
+
+        @Synchronized
+        fun putManual(name: String, value: String, domain: String) {
+            val d = domain.removePrefix(".").lowercase()
+            cookies["$name|$d|/"] = JarCookie(name, value, d, false, "/")
+        }
+
+    }
+
     fun prepareQrLogin(context: Context) {
         stopPolling()
         pollJob = bridgeScope.launch {
-            traceFile = java.io.File(context.applicationContext.filesDir, "qq_login_trace.txt")
+            val appContext = context.applicationContext
+            traceFile = java.io.File(appContext.filesDir, "qq_login_trace.txt")
             runCatching { traceFile?.writeText("=== new attempt ===\n") }
             qrPng.value = null
             statusText.value = "正在生成登录二维码…"
             try {
-                val cookieMap = linkedMapOf<String, String>()
-                val pngBytes = fetchQrPng(cookieMap)
-                if (pngBytes == null || cookieMap["qrsig"].isNullOrBlank()) {
+                val jar = DomainCookieJar()
+                val pngBytes = fetchQrPng(jar)
+                val qrsig = jar.getValue("qrsig")
+                if (pngBytes == null || qrsig.isEmpty()) {
                     statusText.value = "二维码加载失败，请点「刷新二维码」重试"
                     return@launch
                 }
                 currentPng = pngBytes
                 qrPng.value = pngBytes
                 statusText.value = "请用手机 QQ 扫一扫下方二维码（同手机可点上方按钮直达扫一扫）"
-                pollQrLogin(context.applicationContext, cookieMap)
+                pollQrLogin(appContext, jar)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
@@ -117,10 +197,6 @@ object QqLoginBridge {
         }
     }
 
-    /**
-     * 把当前二维码保存到系统相册，并拉起手机 QQ 扫一扫。
-     * 走 QQ 官方真实的扫一扫流程（服务器视其与普通扫码一致，不触发第三方票据风控 73）。
-     */
     suspend fun saveQrToAlbumAndOpenScan(context: Context): String = withContext(Dispatchers.IO) {
         val rawPng = currentPng
         var saved = false
@@ -149,7 +225,6 @@ object QqLoginBridge {
         }
 
         withContext(Dispatchers.Main) {
-            // 已在本机 QQ 动态快捷方式与实机上验证的扫一扫入口：mqqapi://qrscan/open
             var scanLaunched = runCatching {
                 context.startActivity(
                     android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("mqqapi://qrscan/open?source=1"))
@@ -187,7 +262,6 @@ object QqLoginBridge {
         }
     }
 
-    /** 小尺寸二维码最近邻放大 + 白边留白，方便 QQ 扫一扫「相册」里快速识别。 */
     private fun renderQrForAlbum(rawPng: ByteArray): ByteArray? = runCatching {
         val src = android.graphics.BitmapFactory.decodeByteArray(rawPng, 0, rawPng.size) ?: return null
         val contentSize = 480
@@ -205,7 +279,7 @@ object QqLoginBridge {
         bos.toByteArray()
     }.getOrNull()
 
-    private fun fetchQrPng(cookieMap: MutableMap<String, String>): ByteArray? {
+    private fun fetchQrPng(jar: DomainCookieJar): ByteArray? {
         val url = "https://ssl.ptlogin2.qq.com/ptqrshow" +
             "?appid=$PT_APP_ID&e=2&l=M&s=3&d=72&v=4" +
             "&t=${0.1 + Math.random() * 0.8}" +
@@ -216,18 +290,18 @@ object QqLoginBridge {
             .build()
         httpClient.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) return null
-            absorbSetCookies(resp.headers("Set-Cookie"), cookieMap)
+            jar.absorb(resp.headers("Set-Cookie"), "ssl.ptlogin2.qq.com")
             val bytes = resp.body?.bytes() ?: return null
             return if (bytes.isNotEmpty()) bytes else null
         }
     }
 
-    private suspend fun pollQrLogin(appContext: Context, cookieMap: MutableMap<String, String>) {
+    private suspend fun pollQrLogin(appContext: Context, jar: DomainCookieJar) {
         val deadline = System.currentTimeMillis() + 180_000L
         while (currentCoroutineContext().isActive && System.currentTimeMillis() < deadline) {
             val params = linkedMapOf(
                 "u1" to S_URL,
-                "ptqrtoken" to hash33(cookieMap["qrsig"].orEmpty(), 0).toString(),
+                "ptqrtoken" to hash33(jar.getValue("qrsig"), 0).toString(),
                 "ptredirect" to "0",
                 "h" to "1",
                 "t" to "1",
@@ -246,41 +320,41 @@ object QqLoginBridge {
             val query = params.entries.joinToString("&") {
                 "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}"
             }
-            val req = Request.Builder()
-                .url("https://ssl.ptlogin2.qq.com/ptqrlogin?$query")
-                .header("User-Agent", DESKTOP_UA)
-                .header("Referer", "https://xui.ptlogin2.qq.com/")
-                .header("Cookie", cookieHeader(cookieMap))
-                .build()
-
-            val body = httpClient.newCall(req).execute().use { resp ->
-                absorbSetCookies(resp.headers("Set-Cookie"), cookieMap)
+            val pollUrl = "https://ssl.ptlogin2.qq.com/ptqrlogin?$query"
+            val body = httpClient.newCall(
+                Request.Builder().url(pollUrl)
+                    .header("User-Agent", DESKTOP_UA)
+                    .header("Referer", "https://xui.ptlogin2.qq.com/")
+                    .header("Cookie", jar.headerFor(pollUrl))
+                    .build(),
+            ).execute().use { resp ->
+                jar.absorb(resp.headers("Set-Cookie"), "ssl.ptlogin2.qq.com")
                 resp.body?.string().orEmpty()
             }
             val args = extractQuoted(body)
             if (args.isEmpty() || !body.startsWith("ptuiCB")) {
-                trace("poll non-cb: " + body.take(120))
+                trace("poll non-cb: " + body.take(100))
                 delay(1800)
                 continue
             }
             val serverMsg = args.getOrElse(4) { "" }
-            trace("poll status=" + args[0] + " msg=" + serverMsg + " arg3=" + (args.getOrNull(2)?.take(90) ?: ""))
+            trace("poll status=" + args[0] + " msg=" + serverMsg)
             when (val code = args[0]) {
-                "66" -> Unit // 未扫码：保持等待文案
-                "67" -> statusText.value = "QQ 已识别登录请求，请在手机 QQ 中点击「确认登录」…"
+                "66" -> Unit
+                "67" -> statusText.value = "已扫码，请在手机 QQ 上点击「确认登录」…"
                 "65" -> {
-                    statusText.value = "本次登录请求已过期，请重新点击「QQ 一键登录」"
+                    statusText.value = "二维码已过期，请点击「刷新二维码」重新扫码"
                     return
                 }
                 "68" -> {
-                    statusText.value = "已在 QQ 中取消授权，可重新点击「QQ 一键登录」"
+                    statusText.value = "已取消扫码授权，请点击「刷新二维码」重试"
                     return
                 }
                 "0" -> {
                     val checkSigUrl = args.getOrElse(2) { "" }
                     statusText.value = "QQ 已确认，正在换取 QQ 音乐登录态…"
-                    android.util.Log.i("QqLogin", "ptqrlogin confirmed, checkSigUrl host=" + Uri.parse(checkSigUrl).host)
-                    val result = completeSignIn(appContext, cookieMap, checkSigUrl)
+                    trace("ptqrlogin success, checkSigUrl=" + shortUrl(checkSigUrl))
+                    val result = completeSignIn(jar, checkSigUrl)
                     result.onSuccess { cookies ->
                         AppGraph.store.saveCookies(Source.QQ, cookies)
                         val uinDigits = cookies["uin"].orEmpty().filter(Char::isDigit)
@@ -293,22 +367,19 @@ object QqLoginBridge {
                         }
                     }.onFailure { err ->
                         val msg = err.message ?: "未知错误"
-                        android.util.Log.e("QqLogin", "completeSignIn failed: $msg")
-                        statusText.value = "换取音乐 Cookie 失败：$msg（请截图此提示发我）"
+                        trace("completeSignIn FAILED: " + msg)
+                        statusText.value = "换取音乐 Cookie 失败：$msg"
                     }
                     return
                 }
                 else -> {
-                    statusText.value = "QQ 提示：$serverMsg（$code）" +
-                        if (code == "69" || code == "70" || code == "73") "，请重新刷新二维码扫码" else ""
+                    statusText.value = "QQ 提示：$serverMsg（$code）"
                     if (code != "69") return
                 }
             }
             delay(1800)
         }
-        if (statusText.value.startsWith("已调起") || statusText.value.startsWith("QQ 已识别")) {
-            statusText.value = "等待 QQ 确认超时，请重新点击「QQ 一键登录」"
-        }
+        statusText.value = "等待扫码超时，请点击「刷新二维码」重新获取"
     }
 
     private fun extractQuoted(text: String): List<String> {
@@ -339,15 +410,6 @@ object QqLoginBridge {
         return out
     }
 
-    private fun logStep(msg: String) {
-        android.util.Log.i("QqLogin", msg)
-    }
-
-    private fun extractCode(text: String): String? {
-        val m = Regex("""[?&]code=([^&#\s"']+)""").find(text) ?: return null
-        return m.groupValues[1].takeIf { it.isNotBlank() }
-    }
-
     private fun shortUrl(url: String): String {
         val u = runCatching { Uri.parse(url) }.getOrNull() ?: return url.take(60)
         val queryKeys = u.queryParameterNames.joinToString(",")
@@ -361,123 +423,128 @@ object QqLoginBridge {
         return m.groupValues[1]
     }
 
-    private fun absorbFromBody(body: String, cookieMap: MutableMap<String, String>) {
-        val re = Regex("""(p_skey|skey|p_uin|uin|pt2gguin)\s*[=:]\s*['"]?([A-Za-z0-9%@._*-]{5,})""")
-        for (m in re.findAll(body)) {
-            val k = m.groupValues[1]
-            val v = m.groupValues[2].trim(' ', '\u0027', '"', ',', ';')
-            if (v.isNotEmpty() && cookieMap[k].isNullOrBlank()) cookieMap[k] = v
+    /** 从 HTML 隐藏 input 或表单里解析 authorize 提交内容。 */
+    private fun parseInputsFromHtml(html: String): List<Pair<String, String>> {
+        val list = mutableListOf<Pair<String, String>>()
+        val inputRe = Regex("""<input\b[^>]*>""", RegexOption.IGNORE_CASE)
+        for (m in inputRe.findAll(html)) {
+            val tag = m.value
+            val name = Regex("""name\s*=\s*['"]([^'"]+)['"]""").find(tag)?.groupValues?.get(1) ?: continue
+            val value = Regex("""value\s*=\s*['"]([^'"]*)['"]""").find(tag)?.groupValues?.get(1) ?: ""
+            list.add(name to value)
         }
+        return list
     }
 
-    /** check_sig 与 login_jump 跳转/HTML 链全跟随，收集 p_skey，再换 OAuth code 与 musickey。 */
     private suspend fun completeSignIn(
-        appContext: Context,
-        cookieMap: MutableMap<String, String>,
+        jar: DomainCookieJar,
         rawCheckSigUrl: String,
     ): Result<Map<String, String>> = withContext(Dispatchers.IO) {
         runCatching {
-            val startUrl = rawCheckSigUrl.replace("""\/""", "/").trim()
-            trace("start checkSig: " + shortUrl(startUrl))
-            if (startUrl.isBlank()) throw IllegalStateException("ptqrlogin 返回的跳转地址为空")
+            var currentUrl = rawCheckSigUrl.replace("""\/""", "/").trim()
+            if (currentUrl.isBlank()) throw IllegalStateException("回调地址为空")
 
-            var currentUrl = startUrl
             var hops = 0
             while (hops < 12 && currentUrl.startsWith("http")) {
                 hops++
-                val parsed = Uri.parse(currentUrl)
-                val h = parsed.host.orEmpty()
-                if (h != "qq.com" && !h.endsWith(".qq.com")) {
-                    trace("stop off-qq host: " + h)
-                    break
-                }
+                val h = Uri.parse(currentUrl).host.orEmpty().lowercase()
+                if (h != "qq.com" && !h.endsWith(".qq.com")) break
+
                 val reqUrl = currentUrl
-                val outPair = httpClient.newCall(
+                val triple = httpClient.newCall(
                     Request.Builder().url(reqUrl)
                         .header("User-Agent", DESKTOP_UA)
                         .header("Referer", if (h.contains("ptlogin2")) "https://xui.ptlogin2.qq.com/" else "https://graph.qq.com/")
-                        .header("Cookie", cookieHeader(cookieMap))
+                        .header("Cookie", jar.headerFor(reqUrl))
                         .build(),
                 ).execute().use { resp ->
-                    val setCookies = resp.headers("Set-Cookie")
-                    absorbSetCookies(setCookies, cookieMap)
+                    val setC = resp.headers("Set-Cookie")
+                    jar.absorb(setC, h)
                     val loc = resp.header("Location").orEmpty()
                     val bodyText = resp.body?.string().orEmpty()
-                    val setCookieNames = setCookies.joinToString(",") { it.substringBefore('=') }
-                    trace("hop$hops HTTP " + resp.code + " host=" + h + " path=" + parsed.path +
-                        " setCk=[$setCookieNames] loc=" + (if (loc.isNotBlank()) shortUrl(loc) else "none"))
-                    absorbFromBody(bodyText, cookieMap)
-                    if (cookieMap["uin"].isNullOrBlank()) {
-                        val puin = cookieMap["p_uin"].orEmpty().ifBlank { cookieMap["pt2gguin"].orEmpty() }
-                        if (puin.isNotBlank()) cookieMap["uin"] = puin
-                    }
-                    Triple(loc, bodyText, setCookies)
+                    trace("hop$hops HTTP " + resp.code + " host=" + h + " hasPSkey=" + jar.getValue("p_skey").isNotEmpty() +
+                        " locHost=" + (if (loc.isNotBlank()) Uri.parse(loc).host else ""))
+                    Triple(loc, bodyText, setC.size)
                 }
 
-                val (loc, bodyText) = outPair.first to outPair.second
+                val loc = triple.first
+                val bodyText = triple.second
                 extractCodeSafe(loc)?.let { code ->
-                    trace("got OAuth code in hop Location")
-                    return@runCatching exchangeMusicKey(cookieMap, code)
+                    return@runCatching exchangeMusicKey(jar, code)
                 }
                 extractCodeSafe(bodyText)?.let { code ->
-                    trace("got OAuth code in hop body")
-                    return@runCatching exchangeMusicKey(cookieMap, code)
+                    return@runCatching exchangeMusicKey(jar, code)
                 }
 
-                val nextCandidate = when {
-                    loc.isNotBlank() -> loc
-                    else -> {
-                        // meta refresh 或 JS location 跳转
-                        val meta = Regex("""url=([^"'>\s]+)""", RegexOption.IGNORE_CASE).find(bodyText)?.groupValues?.get(1)
-                        val js = Regex("""(?:location\.replace\(|location\.href\s*=|window\.location\s*=)\s*\(?\s*['"]([^'"]+)['"]""").find(bodyText)?.groupValues?.get(1)
-                        meta ?: js ?: ""
-                    }
-                }.trim().trimEnd(';')
-
-                if (nextCandidate.isBlank()) {
-                    trace("hop$hops no further jump; hasPSkey=" + !cookieMap["p_skey"].isNullOrBlank())
+                // 已经拿到 p_skey：不必继续跟到 y.qq.com 页面，直接去换 OAuth code 更快更稳
+                if (jar.getValue("p_skey").isNotEmpty()) {
+                    trace("p_skey ready at hop $hops, proceed to authorize")
                     break
                 }
-                val resolved = runCatching { reqUrl.toHttpUrlOrNull()?.resolve(nextCandidate)?.toString() }.getOrNull()
-                trace("hop$hops next=" + (resolved?.let { shortUrl(it) } ?: nextCandidate.take(60)))
-                currentUrl = resolved ?: ""
-                // 已经拿到 p_skey 且已离开 ptlogin2 域，没必要继续往下跳到 y.qq.com 页面
-                if (!cookieMap["p_skey"].isNullOrBlank() && currentUrl.contains("y.qq.com")) break
-            }
 
-            var pSkey = cookieMap["p_skey"].orEmpty()
-            if (pSkey.isBlank()) {
-                val skey = cookieMap["skey"].orEmpty()
-                trace("p_skey absent, skey present=" + skey.isNotBlank() + " mapKeys=" + cookieMap.keys.joinToString(","))
-                if (skey.isNotBlank()) {
-                    // 用 skey 去 graph.qq.com 拉一次 login_jump/show 让服务端下发 p_skey
-                    val jumpUrl = "https://graph.qq.com/oauth2.0/login_jump?ptlang=2052&clientuin=" +
-                        Uri.encode(cookieMap["uin"].orEmpty()) + "&aid=" + CLIENT_ID
-                    httpClient.newCall(
-                        Request.Builder().url(jumpUrl)
+                var nextUrl: String? = null
+                var formPost: FormBody? = null
+                if (loc.isNotBlank()) {
+                    nextUrl = runCatching { reqUrl.toHttpUrlOrNull()?.resolve(loc)?.toString() }.getOrNull()
+                } else {
+                    // login_jump 常见的是自动提交表单 POST 到 oauth2.0/authorize
+                    val action = Regex("""<form[^>]*action\s*=\s*['"]([^'"]+)['"]""", RegexOption.IGNORE_CASE)
+                        .find(bodyText)?.groupValues?.get(1)
+                    if (!action.isNullOrBlank()) {
+                        val resolved = reqUrl.toHttpUrlOrNull()?.resolve(action)?.toString()
+                        if (resolved != null) {
+                            val fb = FormBody.Builder()
+                            val inputs = parseInputsFromHtml(bodyText)
+                            inputs.forEach { (k, v) -> fb.add(k, v) }
+                            trace("hop$hops found form action=" + resolved + " inputCount=" + inputs.size)
+                            formPost = fb.build()
+                            nextUrl = resolved
+                        }
+                    }
+                }
+
+                if (nextUrl.isNullOrBlank()) break
+                currentUrl = nextUrl
+
+                if (formPost != null && jar.getValue("p_skey").isNotEmpty()) {
+                    break
+                }
+                if (formPost != null) {
+                    val formUrl = nextUrl
+                    val loc2 = httpClient.newCall(
+                        Request.Builder().url(formUrl)
                             .header("User-Agent", DESKTOP_UA)
-                            .header("Referer", "https://y.qq.com/")
-                            .header("Cookie", cookieHeader(cookieMap))
+                            .header("Referer", "https://graph.qq.com/")
+                            .header("Cookie", jar.headerFor(formUrl))
+                            .post(formPost)
                             .build(),
                     ).execute().use { resp ->
-                        absorbSetCookies(resp.headers("Set-Cookie"), cookieMap)
-                        trace("extra jump HTTP " + resp.code + " setCk=" + resp.headers("Set-Cookie").size)
+                        jar.absorb(resp.headers("Set-Cookie"), Uri.parse(formUrl).host.orEmpty())
+                        val l = resp.header("Location").orEmpty()
+                        trace("form hop HTTP " + resp.code + " hasPSkey=" + jar.getValue("p_skey").isNotEmpty() + " loc=" + shortUrl(l))
+                        extractCodeSafe(l)?.let { code ->
+                            return@runCatching exchangeMusicKey(jar, code)
+                        }
+                        l
                     }
-                    pSkey = cookieMap["p_skey"].orEmpty()
+                    if (loc2.isNotBlank()) currentUrl = loc2 else break
                 }
             }
-            if (pSkey.isBlank()) {
-                throw IllegalStateException("未获取到 p_skey（已把详情写入诊断日志）")
-            }
-            trace("have p_skey, requesting OAuth authorize")
 
-            val state = "state"
+            val pSkey = jar.getValue("p_skey", ".qq.com").ifBlank { jar.getValue("p_skey") }
+            trace("authorize stage: hasPSkey=" + pSkey.isNotBlank() + " jar=" + jar.names())
+            if (pSkey.isBlank()) throw IllegalStateException("票据跳转后未获取到 p_skey")
+            if (jar.getValue("uin").isBlank()) {
+                val puin = jar.getValue("p_uin").ifBlank { jar.getValue("pt2gguin") }
+                if (puin.isNotBlank()) jar.putManual("uin", puin, ".qq.com")
+            }
+
             val form = FormBody.Builder()
                 .add("response_type", "code")
                 .add("client_id", CLIENT_ID)
                 .add("redirect_uri", REDIRECT_URI)
                 .add("scope", SCOPE)
-                .add("state", state)
+                .add("state", "state")
                 .add("switch", "")
                 .add("from_ptlogin", "1")
                 .add("src", "1")
@@ -488,41 +555,42 @@ object QqLoginBridge {
                 .add("ui", randomHex(16))
                 .build()
 
-            val authCode: String? = run {
-                httpClient.newCall(
-                    Request.Builder().url("https://graph.qq.com/oauth2.0/authorize")
-                        .header("User-Agent", DESKTOP_UA)
-                        .header("Referer", "https://graph.qq.com/")
-                        .header("Origin", "https://graph.qq.com")
-                        .header("Cookie", cookieHeader(cookieMap))
-                        .post(form)
-                        .build(),
-                ).execute().use { resp ->
-                    absorbSetCookies(resp.headers("Set-Cookie"), cookieMap)
+            var authCode: String? = null
+            for (isPost in listOf(true, false)) {
+                val url = if (isPost) {
+                    "https://graph.qq.com/oauth2.0/authorize"
+                } else {
+                    "https://graph.qq.com/oauth2.0/authorize?response_type=code&client_id=$CLIENT_ID" +
+                        "&redirect_uri=" + URLEncoder.encode(REDIRECT_URI, "UTF-8") +
+                        "&scope=" + URLEncoder.encode(SCOPE, "UTF-8") + "&state=state"
+                }
+                val builder = Request.Builder().url(url)
+                    .header("User-Agent", DESKTOP_UA)
+                    .header("Referer", "https://graph.qq.com/")
+                    .header("Origin", "https://graph.qq.com")
+                    .header("Cookie", jar.headerFor(url))
+                if (isPost) builder.post(form)
+
+                httpClient.newCall(builder.build()).execute().use { resp ->
+                    jar.absorb(resp.headers("Set-Cookie"), "graph.qq.com")
                     val loc = resp.header("Location").orEmpty()
                     val bodyText = if (loc.isBlank()) resp.body?.string().orEmpty() else ""
-                    val c = extractCodeSafe(loc) ?: extractCodeSafe(bodyText)
-                    trace("authorize POST HTTP " + resp.code + " loc=" + shortUrl(loc) + " hasCode=" + (c != null) + " bodyHead=" + bodyText.take(120))
-                    c
+                    authCode = extractCodeSafe(loc) ?: extractCodeSafe(bodyText)
+                    trace("authorize " + (if (isPost) "POST" else "GET") + " HTTP " + resp.code + " hasCode=" + (authCode != null))
+                    if (!authCode.isNullOrBlank()) return@use
                 }
+                if (!authCode.isNullOrBlank()) break
             }
 
-            if (authCode.isNullOrBlank()) {
-                throw IllegalStateException("OAuth authorize 未返回 code（见诊断日志）")
-            }
-            val result = exchangeMusicKey(cookieMap, authCode)
-            trace("QQLogin exchange success")
-            result
+            if (authCode.isNullOrBlank()) throw IllegalStateException("OAuth authorize 未返回 code")
+            exchangeMusicKey(jar, authCode!!)
         }
     }
 
-    private fun exchangeMusicKey(
-        cookieMap: MutableMap<String, String>,
-        code: String,
-    ): Map<String, String> {
+    private fun exchangeMusicKey(jar: DomainCookieJar, code: String): Map<String, String> {
         val payload = JSONObject().apply {
             put("comm", JSONObject().apply {
-                put("g_tk", hash33(cookieMap["qm_keyst"].orEmpty(), 5381))
+                put("g_tk", 5381)
                 put("platform", "yqq")
                 put("ct", 24)
                 put("cv", 0)
@@ -539,18 +607,18 @@ object QqLoginBridge {
                 .header("User-Agent", DESKTOP_UA)
                 .header("Origin", "https://y.qq.com")
                 .header("Referer", "https://y.qq.com/")
-                .header("Cookie", cookieHeader(cookieMap))
+                .header("Cookie", jar.headerFor(MUSICU_URL))
                 .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build(),
         ).execute().use { resp ->
-            absorbSetCookies(resp.headers("Set-Cookie"), cookieMap)
+            jar.absorb(resp.headers("Set-Cookie"), "u.y.qq.com")
             val raw = resp.body?.string().orEmpty()
-            logStep("QQLogin HTTP ${resp.code} body=$raw".take(600))
+            trace("QQLogin HTTP " + resp.code + " head=" + raw.take(200))
             val json = JSONObject(raw)
             val globalCode = json.optInt("code", -1)
             val reply = json.optJSONObject("req") ?: json.optJSONObject("req_0")
             if (globalCode != 0 || reply == null) {
-                throw IllegalStateException("musicu HTTP ${resp.code} 全局 code=$globalCode body=${raw.take(150)}")
+                throw IllegalStateException("musicu 返回异常 code=$globalCode")
             }
             val bizCode = reply.optInt("code", -1)
             val data = reply.optJSONObject("data")
@@ -571,8 +639,7 @@ object QqLoginBridge {
             val musickey = field("musickey", "musicKey", "music_key")
             val musicid = field("str_musicid", "musicid", "uin", "str_uin").filter(Char::isDigit)
             if (musickey.isBlank() || musicid.isBlank()) {
-                val keys = data.keys().asSequence().joinToString(",")
-                throw IllegalStateException("返回缺少 musickey/uin（字段: $keys）")
+                throw IllegalStateException("登录响应缺少 musickey/uin")
             }
 
             val out = linkedMapOf<String, String>()
@@ -581,31 +648,11 @@ object QqLoginBridge {
             out["qm_keyst"] = musickey
             out["qqmusic_key"] = musickey
             out["tmeLoginType"] = "2"
-            cookieMap["p_skey"]?.takeIf { it.isNotBlank() }?.let { out["p_skey"] = it }
-            cookieMap["skey"]?.takeIf { it.isNotBlank() }?.let { out["skey"] = it }
+            jar.getValue("p_skey", ".qq.com").takeIf { it.isNotBlank() }?.let { out["p_skey"] = it }
+            jar.getValue("skey", ".qq.com").takeIf { it.isNotBlank() }?.let { out["skey"] = it }
             val euin = field("encryptUin", "euin", "encrypt_uin")
             if (euin.isNotBlank()) out["euin"] = euin
-            val rt = field("refresh_token", "refreshToken")
-            if (rt.isNotBlank()) out["refresh_token"] = rt
-            val rk = field("refresh_key", "refreshKey")
-            if (rk.isNotBlank()) out["refresh_key"] = rk
             return out
-        }
-    }
-
-    private fun cookieHeader(map: Map<String, String>): String =
-        map.entries.filter { it.value.isNotEmpty() }
-            .joinToString("; ") { "${it.key}=${it.value}" }
-
-    private fun absorbSetCookies(lines: List<String>, into: MutableMap<String, String>) {
-        for (line in lines) {
-            val first = line.substringBefore(';')
-            val idx = first.indexOf('=')
-            if (idx > 0) {
-                val key = first.substring(0, idx).trim()
-                val value = first.substring(idx + 1).trim()
-                if (value.isEmpty() || value == "deleted") into.remove(key) else into[key] = value
-            }
         }
     }
 
