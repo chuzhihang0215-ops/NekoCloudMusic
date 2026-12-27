@@ -9,6 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import top.aryun.cloudmusic.BuildConfig
+import top.aryun.cloudmusic.core.net.NetworkSettings
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.Calendar
@@ -47,6 +48,9 @@ object BangumiApi {
         startDate: String? = null,
         endDate: String? = null,
     ): List<BangumiSubject> = withContext(Dispatchers.IO) {
+        if (!NetworkSettings.isBangumiMirror()) {
+            return@withContext searchAt(API, keyword, tag, sort, limit, offset, startDate, endDate)
+        }
         val mirror = runCatching {
             searchAt(BGMAPI, keyword, tag, sort, limit, offset, startDate, endDate)
         }.getOrNull()
@@ -106,6 +110,9 @@ object BangumiApi {
         limit: Int = 30,
         offset: Int = 0,
     ): List<BangumiSubject> = withContext(Dispatchers.IO) {
+        if (!NetworkSettings.isBangumiMirror()) {
+            return@withContext search(keyword = "", tag = tag, sort = "heat", limit = limit, offset = offset)
+        }
         val mirror = runCatching {popularFromMirror(tag, limit, offset)}.getOrNull()
         if (!mirror.isNullOrEmpty()) return@withContext mirror
         search(keyword = "", tag = tag, sort = "heat", limit = limit, offset = offset)
@@ -135,6 +142,7 @@ object BangumiApi {
     /** 季度/当前周日历：优先 Kazumi 镜像季度接口，失败再按日期搜索。 */
     suspend fun seasonMirror(start: String, end: String): List<List<BangumiSubject>> =
         withContext(Dispatchers.IO) {
+            if (!NetworkSettings.isBangumiMirror()) return@withContext seasonFromSearch(start, end)
             val mirror = runCatching { seasonFromMirror(start, end) }.getOrNull()
             if (mirror != null && mirror.any { it.isNotEmpty() }) {
                 // 镜像的封面仍指向 api.bgm.tv；用 bgmapi 搜索结果的 lain 封面替换，避免国内加载不出图。
@@ -204,33 +212,37 @@ object BangumiApi {
 
     /** 每日放送：优先当前季度镜像日历，失败再回退 next /p1/calendar。 */
     suspend fun calendar(): List<List<BangumiSubject>> = withContext(Dispatchers.IO) {
+        if (!NetworkSettings.isBangumiMirror()) return@withContext calendarFromNext()
         val range = currentSeasonRange()
         val mirror = runCatching { seasonMirror(range.start, range.end) }.getOrNull()
         if (mirror != null && mirror.any { it.isNotEmpty() }) return@withContext mirror
-        runCatching {
-            val raw = request(
-                Request.Builder().url("$NEXT/p1/calendar")
-                    .header("User-Agent", userAgent())
-                    .header("Accept", "application/json"),
-            )
-            val root = JSONObject(raw)
-            (1..7).map { day ->
-                val array = root.optJSONArray(day.toString()) ?: JSONArray()
-                buildList {
-                    for (i in 0 until array.length()) {
-                        val item = array.optJSONObject(i) ?: continue
-                        val subject = item.optJSONObject("subject") ?: continue
-                        runCatching { BangumiSubject.fromJson(subject) }.getOrNull()
-                            ?.takeIf { it.id > 0 }?.let { add(it) }
-                    }
+        calendarFromNext()
+    }
+
+    private fun calendarFromNext(): List<List<BangumiSubject>> = runCatching {
+        val raw = request(
+            Request.Builder().url("$NEXT/p1/calendar")
+                .header("User-Agent", userAgent())
+                .header("Accept", "application/json"),
+        )
+        val root = JSONObject(raw)
+        (1..7).map { day ->
+            val array = root.optJSONArray(day.toString()) ?: JSONArray()
+            buildList {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val subject = item.optJSONObject("subject") ?: continue
+                    runCatching { BangumiSubject.fromJson(subject) }.getOrNull()
+                        ?.takeIf { it.id > 0 }?.let { add(it) }
                 }
             }
-        }.getOrElse { emptyList() }
-    }
+        }
+    }.getOrElse { emptyList() }
 
     /** 条目详情：优先 api.bgmapi.com，失败再回退官方 v0 / next p1。 */
     suspend fun detail(id: Int): BangumiSubject? = withContext(Dispatchers.IO) {
-        for (host in listOf(BGMAPI, API)) {
+        val hosts = if (NetworkSettings.isBangumiMirror()) listOf(BGMAPI, API) else listOf(API)
+        for (host in hosts) {
             val subject = runCatching {
                 JSONObject(
                     request(
@@ -258,6 +270,7 @@ object BangumiApi {
     suspend fun userCollections(username: String, token: String = ""): List<BangumiCollectionEntry> =
         withContext(Dispatchers.IO) {
             if (username.isBlank()) return@withContext emptyList()
+            if (!NetworkSettings.isBangumiMirror()) return@withContext collectionsAt(API, username, token)
             val mirror = runCatching { collectionsAt(BGMAPI, username, token) }.getOrNull()
             if (!mirror.isNullOrEmpty()) return@withContext mirror
             collectionsAt(API, username, token)

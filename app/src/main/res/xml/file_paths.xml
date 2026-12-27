@@ -3,4 +3,5 @@
     <files-path name="logs" path="logs/" />
     <cache-path name="exports" path="exports/" />
     <files-path name="updates" path="updates/" />
+    <files-path name="anime_downloads" path="anime_downloads/" />
 </paths>

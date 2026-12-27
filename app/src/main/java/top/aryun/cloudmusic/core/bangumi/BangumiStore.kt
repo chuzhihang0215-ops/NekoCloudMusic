@@ -114,7 +114,7 @@ class BangumiStore(context: Context) {
         set(value) = setting { putInt("download_threads", value.coerceIn(1, 5)) }
 
     var rulesUrl: String
-        get() = prefs.getString("rules_url", DEFAULT_RULES_URL).orEmpty()
+        get() = prefs.getString("rules_url", "").orEmpty()
         set(value) = setting { putString("rules_url", value.trim()) }
 
     /** 规则管理中关闭的片源；自动搜索会跳过这些规则。默认全部启用。 */
@@ -151,6 +151,5 @@ class BangumiStore(context: Context) {
 
     private companion object {
         const val KEY_COLLECTIONS = "collections"
-        const val DEFAULT_RULES_URL = "https://raw.gitcode.com/gh_mirrors/ka/KazumiRules/raw/main/"
     }
 }

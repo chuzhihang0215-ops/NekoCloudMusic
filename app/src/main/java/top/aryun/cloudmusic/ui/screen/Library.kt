@@ -1,6 +1,10 @@
 package top.aryun.cloudmusic.ui.screen
 
+import android.content.Intent
+import android.net.Uri
+import android.text.format.Formatter
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -42,6 +46,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,6 +77,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.anime.AnimeDownloadManager
+import top.aryun.cloudmusic.core.anime.AnimeDownloadRecord
 import top.aryun.cloudmusic.core.model.Playlist
 import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
@@ -90,6 +97,7 @@ import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.LoginPromptCard
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.components.SongRow
+import java.io.File
 
 /**
  * 曲库：把各数据源的歌单/收藏夹、最近播放与本地音频聚到一页，
@@ -133,6 +141,7 @@ fun LibraryScreen(nav: NavController) {
     var bangumiQuery by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val bangumiRev by AppGraph.bangumiStore.revision.collectAsStateWithLifecycle()
+    val downloadRecords by AnimeDownloadManager.records.collectAsStateWithLifecycle()
 
     /**
      * 重新核对本地音频索引：文件已被淘汰的条目从索引里剔掉。
@@ -386,6 +395,7 @@ fun LibraryScreen(nav: NavController) {
             LibraryTab.RECENT -> recent = store.readRecentSongs()
             LibraryTab.LOCAL -> refreshLocal()
             LibraryTab.BANGUMI -> bangumiCollections = AppGraph.bangumiStore.collectionEntries()
+            LibraryTab.ANIME_DOWNLOAD -> Unit
             else -> loadSource()
         }
     }
@@ -528,6 +538,8 @@ fun LibraryScreen(nav: NavController) {
                 onQuery = { bangumiQuery = it },
                 onClick = { nav.navigate(Routes.bangumi(it.subject.id)) },
             )
+
+            LibraryTab.ANIME_DOWNLOAD -> AnimeDownloadsPane(downloadRecords)
 
             LibraryTab.NETEASE -> SourcePane(
                 loading = loading,
@@ -716,6 +728,7 @@ private enum class LibraryTab(@StringRes val label: Int) {
     RECENT(R.string.lib_tab_recent),
     LOCAL(R.string.lib_tab_local),
     BANGUMI(R.string.lib_tab_bangumi),
+    ANIME_DOWNLOAD(R.string.lib_tab_anime_download),
     NETEASE(R.string.lib_tab_netease),
     KUGOU(R.string.lib_tab_kugou),
     BILIBILI(R.string.lib_tab_bili),
@@ -760,6 +773,158 @@ private fun LibraryTabBar(
                     .clickable { onSelect(t) }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun AnimeDownloadsPane(records: List<AnimeDownloadRecord>) {
+    val context = LocalContext.current
+    val sorted = remember(records) { records.sortedByDescending { it.createdAt } }
+    val doneCount = sorted.count { it.status == AnimeDownloadManager.STATUS_DONE }
+
+    fun open(record: AnimeDownloadRecord) {
+        val path = record.filePath ?: return
+        val file = File(path)
+        if (!file.exists()) {
+            Toast.makeText(context, R.string.anime_dl_no_file, Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching {
+            val uri = FileProvider.getUriForFile(
+                context,
+                context.packageName + ".fileprovider",
+                file,
+            )
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, if (path.endsWith(".mp4", true)) "video/mp4" else "video/*")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(Intent.createChooser(intent, record.episodeName))
+        }.onFailure {
+            Toast.makeText(context, R.string.anime_dl_open_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.anime_dl_count, sorted.size),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (doneCount > 0) {
+                TextButton(onClick = { AnimeDownloadManager.clearCompleted() }) {
+                    Text(stringResource(R.string.anime_dl_clear))
+                }
+            }
+        }
+        if (sorted.isEmpty()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.anime_dl_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 220.dp),
+            ) {
+                items(sorted, key = { it.id }) { record ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                record.subjectTitle.ifBlank { "—" },
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                when (record.status) {
+                                    AnimeDownloadManager.STATUS_QUEUED -> stringResource(R.string.anime_dl_queued)
+                                    AnimeDownloadManager.STATUS_DOWNLOADING -> stringResource(R.string.anime_dl_downloading)
+                                    AnimeDownloadManager.STATUS_DONE -> stringResource(R.string.anime_dl_done)
+                                    else -> stringResource(R.string.anime_dl_failed)
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (record.status == AnimeDownloadManager.STATUS_FAILED) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                            )
+                        }
+                        Text(
+                            record.episodeName,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (record.status == AnimeDownloadManager.STATUS_DOWNLOADING) {
+                            LinearProgressIndicator(
+                                progress = { record.progress },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text(
+                                "${(record.progress * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (record.status == AnimeDownloadManager.STATUS_DONE && record.sizeBytes > 0) {
+                            Text(
+                                Formatter.formatShortFileSize(context, record.sizeBytes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        record.error?.takeIf { it.isNotBlank() }?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (record.status == AnimeDownloadManager.STATUS_DONE) {
+                                TextButton(onClick = { open(record) }) {
+                                    Text(stringResource(R.string.anime_dl_open))
+                                }
+                            }
+                            if (record.status == AnimeDownloadManager.STATUS_FAILED) {
+                                TextButton(onClick = { AnimeDownloadManager.retry(record.id) }) {
+                                    Text(stringResource(R.string.anime_dl_retry))
+                                }
+                            }
+                            TextButton(onClick = { AnimeDownloadManager.delete(record.id) }) {
+                                Text(
+                                    stringResource(R.string.anime_dl_delete),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

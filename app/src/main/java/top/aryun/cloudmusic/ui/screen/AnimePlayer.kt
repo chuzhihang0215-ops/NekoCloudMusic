@@ -1,8 +1,11 @@
 package top.aryun.cloudmusic.ui.screen
 
 import android.webkit.CookieManager
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +24,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -58,7 +63,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -67,10 +72,12 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.bangumi.BangumiSubject
+import top.aryun.cloudmusic.core.anime.AnimeDownloadManager
 import top.aryun.cloudmusic.core.anime.AnimeEpisode
 import top.aryun.cloudmusic.core.anime.AnimeRoad
 import top.aryun.cloudmusic.core.anime.AnimeRule
@@ -173,8 +180,23 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     var qualityLabel by remember { mutableStateOf(autoQualityLabel) }
     var qualityDialog by remember { mutableStateOf(false) }
     var playerError by remember { mutableStateOf<String?>(null) }
+    var episodeSelecting by remember { mutableStateOf(false) }
+    var selectedEpisodeKeys by remember { mutableStateOf(setOf<String>()) }
+    var downloadResolveQueue by remember { mutableStateOf<List<AnimeEpisode>>(emptyList()) }
+    var downloadResolveEpisode by remember { mutableStateOf<AnimeEpisode?>(null) }
+
+    fun clearEpisodeSelection() {
+        episodeSelecting = false
+        selectedEpisodeKeys = emptySet()
+    }
+
+    fun toggleEpisodeSelection(index: Int) {
+        val key = "$roadIndex:$index"
+        selectedEpisodeKeys = if (key in selectedEpisodeKeys) selectedEpisodeKeys - key else selectedEpisodeKeys + key
+    }
 
     fun selectRule(rule: AnimeRule?) {
+        clearEpisodeSelection()
         autoMode = false
         manualSearchActive = true
         selectedRule = rule
@@ -193,6 +215,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun selectCombinedHit(hit: CombinedHit) {
+        clearEpisodeSelection()
         manualSearchActive = false
         selectedRule = hit.rule
         selectedResult = hit.item
@@ -207,6 +230,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun startAutoSearch() {
+        clearEpisodeSelection()
         autoMode = true
         manualSearchActive = false
         selectedRule = null
@@ -227,6 +251,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun backToResults() {
+        clearEpisodeSelection()
         selectedResult = null
         roads = emptyList()
         roadsError = null
@@ -240,6 +265,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
     }
 
     fun selectResult(item: RuleSearchItem) {
+        clearEpisodeSelection()
         selectedResult = item
         roads = emptyList()
         roadsError = null
@@ -265,6 +291,63 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
             videoMime = null
             resolving = true
         }
+    }
+
+    fun advanceDownloadResolve() {
+        val next = downloadResolveQueue.firstOrNull()
+        downloadResolveQueue = downloadResolveQueue.drop(1)
+        downloadResolveEpisode = next
+    }
+
+    fun downloadSelectedEpisodes() {
+        val road = roads.getOrNull(roadIndex) ?: return
+        val selected = road.episodes.mapIndexedNotNull { index, episode ->
+            if ("$roadIndex:$index" in selectedEpisodeKeys) episode else null
+        }
+        if (selected.isEmpty()) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.anime_download_need_select),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        val title = subject?.title.orEmpty()
+        val direct = ArrayList<AnimeEpisode>()
+        val needResolve = ArrayList<AnimeEpisode>()
+        for (episode in selected) {
+            val path = episode.url.lowercase().substringBefore('?')
+            if (path.endsWith(".m3u8") || path.endsWith(".mp4")) direct.add(episode)
+            else needResolve.add(episode)
+        }
+        var added = 0
+        for (episode in direct) {
+            val mime = if (episode.url.lowercase().substringBefore('?').endsWith(".m3u8")) {
+                "application/x-mpegURL"
+            } else {
+                "video/mp4"
+            }
+            if (AnimeDownloadManager.enqueue(subjectId, title, episode.name, episode.url, mime, episode.url)) {
+                added++
+            }
+        }
+        if (added > 0) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.anime_download_queued, added),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        if (needResolve.isNotEmpty()) {
+            downloadResolveQueue = needResolve.drop(1)
+            downloadResolveEpisode = needResolve.first()
+            Toast.makeText(
+                context,
+                context.getString(R.string.anime_download_resolve_start, needResolve.size),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        clearEpisodeSelection()
     }
 
     LaunchedEffect(Unit) {
@@ -401,10 +484,11 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                 },
             ).filter { it.isNotBlank() }.distinct().joinToString("; ")
             if (cookie.isNotBlank()) tags["Cookie"] = cookie
-            val dataSource = DefaultHttpDataSource.Factory()
+            val dataSource = OkHttpDataSource.Factory(
+                OkHttpClient.Builder().followRedirects(true).build(),
+            )
                 .setUserAgent(AnimeRuleEngine.DEFAULT_UA)
                 .setDefaultRequestProperties(tags)
-                .setAllowCrossProtocolRedirects(true)
             val mediaItem = MediaItem.Builder().setUri(url).apply {
                 videoMime?.takeIf { it.isNotBlank() }?.let { setMimeType(it) }
             }.build()
@@ -541,6 +625,35 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                     },
                 )
             }
+            downloadResolveEpisode?.let { episode ->
+                val current = episode
+                AnimeVideoResolver(
+                    episodeUrl = current.url,
+                    onResolved = { resolved: ResolvedVideo ->
+                        if (downloadResolveEpisode?.url == current.url) {
+                            AnimeDownloadManager.enqueue(
+                                subjectId = subjectId,
+                                subjectTitle = subject?.title.orEmpty(),
+                                episodeName = current.name,
+                                url = resolved.url,
+                                mimeType = resolved.mimeType,
+                                referer = current.url,
+                            )
+                            advanceDownloadResolve()
+                        }
+                    },
+                    onError = { message ->
+                        if (downloadResolveEpisode?.url == current.url) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.anime_download_resolve_failed, message),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            advanceDownloadResolve()
+                        }
+                    },
+                )
+            }
         }
 
         if (playerError != null || resolveError != null) {
@@ -590,6 +703,20 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                         Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            downloadResolveEpisode?.let { episode ->
+                item {
+                    Text(
+                        stringResource(
+                            R.string.anime_download_resolving,
+                            episode.name,
+                            downloadResolveQueue.size,
+                        ),
+                        Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
                     )
                 }
             }
@@ -741,6 +868,7 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                                         resolving = false
                                         resolveError = null
                                         playerError = null
+                                        clearEpisodeSelection()
                                     },
                                     label = { Text(roads[index].name) },
                                 )
@@ -748,11 +876,82 @@ fun AnimePlayerScreen(nav: NavController, subjectId: Int) {
                         }
                     }
                     if (road != null) {
-                        items(road.episodes) { episode ->
+                        val selectedCount = road.episodes.indices.count {
+                            "$roadIndex:$it" in selectedEpisodeKeys
+                        }
+                        val allSelected = road.episodes.isNotEmpty() && selectedCount == road.episodes.size
+                        if (episodeSelecting) {
+                            item {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        stringResource(R.string.anime_download_selected, selectedCount),
+                                        Modifier.weight(1f),
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    TextButton(onClick = {
+                                        selectedEpisodeKeys = if (allSelected) {
+                                            emptySet()
+                                        } else {
+                                            road.episodes.indices
+                                                .map { "$roadIndex:$it" }
+                                                .toSet()
+                                        }
+                                    }) {
+                                        Text(
+                                            stringResource(
+                                                if (allSelected) R.string.anime_download_none
+                                                else R.string.anime_download_all,
+                                            ),
+                                        )
+                                    }
+                                    TextButton(
+                                        enabled = selectedCount > 0,
+                                        onClick = { downloadSelectedEpisodes() },
+                                    ) {
+                                        Text(stringResource(R.string.anime_download_start))
+                                    }
+                                    TextButton(onClick = { clearEpisodeSelection() }) {
+                                        Text(stringResource(R.string.anime_download_cancel))
+                                    }
+                                }
+                            }
+                        } else {
+                            item {
+                                Text(
+                                    stringResource(R.string.anime_download_long_press),
+                                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        itemsIndexed(road.episodes) { index, episode ->
+                            val key = "$roadIndex:$index"
                             EpisodeRow(
                                 episode = episode,
                                 selected = selectedEpisode?.url == episode.url,
-                                onClick = { playEpisode(episode) },
+                                selecting = episodeSelecting,
+                                checked = key in selectedEpisodeKeys,
+                                onClick = {
+                                    if (episodeSelecting) {
+                                        toggleEpisodeSelection(index)
+                                    } else {
+                                        playEpisode(episode)
+                                    }
+                                },
+                                onLongClick = {
+                                    if (!episodeSelecting) {
+                                        episodeSelecting = true
+                                        selectedEpisodeKeys = setOf(key)
+                                    } else {
+                                        toggleEpisodeSelection(index)
+                                    }
+                                },
                             )
                         }
                     }
@@ -967,21 +1166,37 @@ private fun CombinedHitRow(hit: CombinedHit, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EpisodeRow(episode: AnimeEpisode, selected: Boolean, onClick: () -> Unit) {
+private fun EpisodeRow(
+    episode: AnimeEpisode,
+    selected: Boolean,
+    selecting: Boolean,
+    checked: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            Icons.Filled.PlayArrow,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (selecting) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = { onClick() },
+                modifier = Modifier.size(24.dp),
+            )
+        } else {
+            Icon(
+                Icons.Filled.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             episode.name,
             Modifier.weight(1f).padding(start = 8.dp),

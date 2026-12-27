@@ -255,14 +255,14 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 番剧首页、搜索、详情、时间表和云端追番优先使用国内镜像，加载 Bangumi 数据不再依赖 VPN
-2. 规则管理升级：每条规则可启用/停用、全部启用/停用、筛选、刷新；自动搜索跳过停用和需要验证码的规则
-3. 点击播放后自动搜索全部启用片源，按标题和年份合并结果，不再逐个换源试
-4. 修复选择搜索结果/剧集时因嵌套滚动和重复列表 key 导致的闪退；播放器初始化失败会显示错误而不是退出
-5. 番剧与时间表封面优先使用可访问的图源
-6. 保留 3.1.1：默认线路优先直接 m3u8/mp4、WebView 解析、ExoPlayer、选集、清晰度、自动下一集
-7. 弹幕仍需 DanDanPlay AppId/Key；下载/操作/网络等外围视频设置仍先保存偏好
-8. 2.8.1 旧检查更新用户请直接安装本版</string>
+    <string name="set_changelog_body">1. 启动动画：使用附带动漫图做缩放/浮动/淡出，可自定义背景色、透明度和时长，点击可跳过
+2. 番剧设置移除「更新设置」；更新检查仍在「关于」
+3. 网络设置重做：番剧条目加速（直连/镜像）、规则仓库加速（gh-proxy/ghfast/GitCode/直连）、图片加速（封面与头像，wsrv 镜像）
+4. 网络设置新增代理：启用代理、代理地址、测试地址、保存并测试；对 App 网络、WebView 和播放器生效
+5. 播放页长按剧集可多选下载；支持 mp4 与 HLS（最高码率和 AES-128）；需要解析的剧集排队解析
+6. 历史新增「番剧下载」页：进度、重试、删除、清除已完成、打开
+7. 新版本更新弹窗可选镜像代理或直连 GitHub 下载
+8. 保留 3.2.0：Bangumi 国内镜像、规则管理、自动找源、闪退修复</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>
@@ -284,4 +284,25 @@
     <string name="set_nav_hide_search_desc">不在底部导航显示“搜索”</string>
     <string name="set_nav_hide_dynamic">隐藏动态</string>
     <string name="set_nav_hide_dynamic_desc">不在底部导航显示“动态”</string>
+
+    <string name="set_launch_title">启动动画</string>
+    <string name="set_launch_desc">用动漫图做启动动画，可自定义背景颜色与透明度</string>
+    <string name="set_launch_enable">显示启动动画</string>
+    <string name="set_launch_enable_desc">每次冷启动显示；点击可跳过</string>
+    <string name="set_launch_background">背景颜色</string>
+    <string name="set_launch_color_theme">跟随主题</string>
+    <string name="set_launch_color_black">黑色</string>
+    <string name="set_launch_color_white">白色</string>
+    <string name="set_launch_color_pink">粉色</string>
+    <string name="set_launch_color_lavender">淡紫</string>
+    <string name="set_launch_color_sky">天蓝</string>
+    <string name="set_launch_custom_color">自定义颜色（#RRGGBB）</string>
+    <string name="set_launch_custom_hint">#FFB6D9</string>
+    <string name="set_launch_apply_color">应用</string>
+    <string name="set_launch_invalid_color">颜色格式错误，请输入 #RRGGBB</string>
+    <string name="set_launch_alpha">背景透明度</string>
+    <string name="set_launch_alpha_desc">0% 全透明，100% 不透明</string>
+    <string name="set_launch_duration">动画时长</string>
+    <string name="set_launch_duration_value">%1$d 秒</string>
+    <string name="set_launch_note">透明度小于 100% 时，启动动画后面的页面会透出来；点击画面可跳过。</string>
 </resources>

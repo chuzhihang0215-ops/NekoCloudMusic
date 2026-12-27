@@ -20,4 +20,7 @@
     <string name="update_check_failed">アップデート確認に失敗しました</string>
     <string name="set_update_reminder">新バージョン通知</string>
     <string name="set_update_reminder_desc">起動時に GitHub Releases を確認し、更新があればアプリ内ダウンロードを案内します</string>
+    <string name="update_download_source">ダウンロード方法</string>
+    <string name="update_source_mirror">ミラープロキシ</string>
+    <string name="update_source_github">GitHub 直結</string>
 </resources>

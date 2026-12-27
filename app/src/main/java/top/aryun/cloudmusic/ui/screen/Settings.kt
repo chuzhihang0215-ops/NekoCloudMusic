@@ -94,6 +94,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import kotlinx.coroutines.withContext
 import top.aryun.cloudmusic.BuildConfig
 import top.aryun.cloudmusic.R
@@ -135,6 +136,17 @@ private val appearances = listOf(
     Appearance(AppTheme.SYSTEM, R.string.lang_follow_system),
     Appearance(AppTheme.LIGHT, R.string.set_theme_light),
     Appearance(AppTheme.DARK, R.string.set_theme_dark),
+)
+
+private data class LaunchColor(val id: String, @StringRes val label: Int)
+
+private val launchColorOptions = listOf(
+    LaunchColor("theme", R.string.set_launch_color_theme),
+    LaunchColor("#000000", R.string.set_launch_color_black),
+    LaunchColor("#FFFFFF", R.string.set_launch_color_white),
+    LaunchColor("#FFB6D9", R.string.set_launch_color_pink),
+    LaunchColor("#E8D8FF", R.string.set_launch_color_lavender),
+    LaunchColor("#B7E8FF", R.string.set_launch_color_sky),
 )
 
 /** 播放页样式：id 与 SessionStore.playerStyle 一致。 */
@@ -497,6 +509,7 @@ private fun SettingsDetail(
 @Composable
 private fun ThemeSection() {
     val store = AppGraph.store
+    val context = LocalContext.current
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     val activity = LocalContext.current as? Activity
     var orientation by remember { mutableStateOf(store.screenOrientation) }
@@ -506,6 +519,13 @@ private fun ThemeSection() {
     var playerStyle by remember { mutableStateOf(store.playerStyle) }
     var playerCoverAnimation by remember { mutableStateOf(store.playerCoverAnimation) }
     var playerBackdropBlur by remember { mutableStateOf(store.playerBackdropBlur) }
+    var launchEnabled by remember { mutableStateOf(store.launchAnimationEnabled) }
+    var launchColor by remember { mutableStateOf(store.launchBackgroundColor) }
+    var launchAlpha by remember { mutableStateOf(store.launchBackgroundAlpha) }
+    var launchDuration by remember { mutableStateOf(store.launchDurationMs) }
+    var launchHex by remember {
+        mutableStateOf(store.launchBackgroundColor.takeIf { it != "theme" } ?: "")
+    }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -681,6 +701,108 @@ private fun ThemeSection() {
         }
     }
 
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SectionIntro(
+                stringResource(R.string.set_launch_title),
+                stringResource(R.string.set_launch_desc),
+            )
+            SwitchRow(
+                title = R.string.set_launch_enable,
+                desc = R.string.set_launch_enable_desc,
+                checked = launchEnabled,
+                textColor = textColor,
+                onCheckedChange = {
+                    launchEnabled = it
+                    store.launchAnimationEnabled = it
+                },
+            )
+            GroupDivider()
+            Text(
+                stringResource(R.string.set_launch_background),
+                Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = textColor,
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                launchColorOptions.forEach { option ->
+                    FilterChip(
+                        selected = launchColor == option.id,
+                        onClick = {
+                            launchColor = option.id
+                            store.launchBackgroundColor = option.id
+                            if (option.id != "theme") launchHex = option.id
+                        },
+                        label = { Text(stringResource(option.label), color = textColor) },
+                    )
+                }
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = launchHex,
+                    onValueChange = { launchHex = it.take(7) },
+                    modifier = Modifier.weight(1f),
+                    label = { Text(stringResource(R.string.set_launch_custom_color)) },
+                    placeholder = { Text(stringResource(R.string.set_launch_custom_hint)) },
+                    singleLine = true,
+                )
+                TextButton(onClick = {
+                    val value = launchHex.trim()
+                    if (Regex("#[0-9a-fA-F]{6}").matches(value)) {
+                        launchColor = value
+                        store.launchBackgroundColor = value
+                    } else {
+                        Toast.makeText(
+                            context,
+                            R.string.set_launch_invalid_color,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }) { Text(stringResource(R.string.set_launch_apply_color), color = textColor) }
+            }
+            SectionIntro(
+                stringResource(R.string.set_launch_alpha),
+                stringResource(R.string.set_launch_alpha_desc),
+            )
+            StyleSlider(
+                label = stringResource(R.string.set_launch_alpha),
+                valueLabel = "${(launchAlpha * 100).toInt()}%",
+                value = launchAlpha,
+                range = 0f..1f,
+            ) {
+                launchAlpha = it
+                store.launchBackgroundAlpha = it
+            }
+            SectionIntro(stringResource(R.string.set_launch_duration))
+            StyleSlider(
+                label = stringResource(R.string.set_launch_duration),
+                valueLabel = stringResource(R.string.set_launch_duration_value, launchDuration / 1000),
+                value = launchDuration.toFloat(),
+                range = SessionStore.LAUNCH_DURATION_MIN.toFloat()..SessionStore.LAUNCH_DURATION_MAX.toFloat(),
+            ) {
+                launchDuration = it.roundToInt()
+                store.launchDurationMs = launchDuration
+            }
+            Text(
+                stringResource(R.string.set_launch_note),
+                Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable

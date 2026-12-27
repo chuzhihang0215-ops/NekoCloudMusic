@@ -20,4 +20,7 @@
     <string name="update_check_failed">检查更新失败</string>
     <string name="set_update_reminder">新版本提醒</string>
     <string name="set_update_reminder_desc">启动时自动检查 GitHub Releases，有新版时提示软件内下载</string>
+    <string name="update_download_source">下载方式</string>
+    <string name="update_source_mirror">镜像代理</string>
+    <string name="update_source_github">直连 GitHub</string>
 </resources>

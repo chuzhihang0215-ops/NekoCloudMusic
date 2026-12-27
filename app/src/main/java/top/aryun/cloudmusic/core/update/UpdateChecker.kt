@@ -37,6 +37,12 @@ data class UpdateRelease(
     val apkDigest: String? = null,
 )
 
+/** 更新 APK 的下载来源；由更新弹窗让用户选择。 */
+enum class UpdateDownloadSource {
+    MIRROR,
+    GITHUB,
+}
+
 /** 一次检查的结果，供自动检查静默处理、手动检查给出提示。 */
 sealed interface UpdateCheckOutcome {
     data class Available(val release: UpdateRelease) : UpdateCheckOutcome
@@ -238,10 +244,13 @@ object UpdateChecker {
         context: Context,
         release: UpdateRelease,
         onProgress: (Float) -> Unit,
+        source: UpdateDownloadSource = UpdateDownloadSource.MIRROR,
     ): File = withContext(Dispatchers.IO) {
-        val urls = buildList {
-            release.apkMirrorUrl?.takeIf { it.startsWith("http") }?.let { add(it) }
-            release.apkUrl?.takeIf { it.startsWith("http") }?.let { add(it) }
+        val urls = when (source) {
+            UpdateDownloadSource.MIRROR ->
+                listOfNotNull(release.apkMirrorUrl?.takeIf { it.startsWith("http") })
+            UpdateDownloadSource.GITHUB ->
+                listOfNotNull(release.apkUrl?.takeIf { it.startsWith("http") })
         }.distinct()
         if (urls.isEmpty()) throw IOException("release has no apk asset")
 

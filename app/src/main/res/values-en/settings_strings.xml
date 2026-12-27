@@ -252,19 +252,19 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Anime home, search, detail, schedule and cloud follow now prefer China-accessible mirrors; Bangumi list loading no longer needs VPN
-2. Rule manager upgraded: enable/disable each rule, all on/off, filter, refresh; auto search skips disabled and captcha rules
-3. Playback auto-searches all enabled sources, merges results by title/year, no more switching sources one by one
-4. Fixed crashes when picking search results/episodes from nested scrolling and duplicate list keys; player init failures now show an error instead of exiting
-5. Anime and schedule covers prefer accessible image hosts
-6. Kept from 3.1.1: direct m3u8/mp4 road preference, WebView resolving, ExoPlayer, episodes, quality and auto-next
-7. Danmaku still needs DanDanPlay AppId/Key; download/controls/network video options still store preferences
-8. Old 2.8.1 update-checker users should install this build directly</string>
+    <string name="set_changelog_body">1. Launch animation uses the supplied anime artwork with scale/float/fade; customize background color, opacity and duration; tap to skip
+2. Removed Update settings from anime settings; update checks remain in About
+3. Network settings rebuilt: anime entry acceleration (direct/mirror), rule repository acceleration (gh-proxy/ghfast/GitCode/direct), image acceleration (covers &amp; avatars via wsrv mirror)
+4. Network settings now include proxy: enable, proxy address, test URL, save &amp; test; applies to app network, WebView and player
+5. Long-press episodes in the player for multi-select download; supports mp4 and HLS (highest bitrate and AES-128); episodes needing resolving are queued
+6. New Anime downloads tab in History: progress, retry, delete, clear completed, open
+7. Update dialog lets you choose mirror proxy or direct GitHub download
+8. Kept from 3.2.0: Bangumi China mirrors, rule manager, auto source search, crash fixes</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>
 
-    <!-- Storage & cache: runtime logs -->
+    <!-- Storage &amp; cache: runtime logs -->
     <string name="log_title">Runtime logs</string>
     <string name="log_desc">Records runtime and crash details. Export creates a ZIP you can share to QQ or WeChat</string>
     <string name="log_export">Export logs (ZIP)</string>
@@ -281,4 +281,25 @@
     <string name="set_nav_hide_search_desc">Do not show Search in the bottom navigation</string>
     <string name="set_nav_hide_dynamic">Hide Feed</string>
     <string name="set_nav_hide_dynamic_desc">Do not show Feed in the bottom navigation</string>
+
+    <string name="set_launch_title">Launch animation</string>
+    <string name="set_launch_desc">Use the anime illustration at launch; customize background color and opacity</string>
+    <string name="set_launch_enable">Show launch animation</string>
+    <string name="set_launch_enable_desc">Shown on cold start; tap to skip</string>
+    <string name="set_launch_background">Background color</string>
+    <string name="set_launch_color_theme">Follow theme</string>
+    <string name="set_launch_color_black">Black</string>
+    <string name="set_launch_color_white">White</string>
+    <string name="set_launch_color_pink">Pink</string>
+    <string name="set_launch_color_lavender">Lavender</string>
+    <string name="set_launch_color_sky">Sky blue</string>
+    <string name="set_launch_custom_color">Custom color (#RRGGBB)</string>
+    <string name="set_launch_custom_hint">#FFB6D9</string>
+    <string name="set_launch_apply_color">Apply</string>
+    <string name="set_launch_invalid_color">Invalid color; use #RRGGBB</string>
+    <string name="set_launch_alpha">Background opacity</string>
+    <string name="set_launch_alpha_desc">0% transparent, 100% opaque</string>
+    <string name="set_launch_duration">Animation duration</string>
+    <string name="set_launch_duration_value">%1$d s</string>
+    <string name="set_launch_note">When opacity is below 100%, the page behind shows through; tap to skip.</string>
 </resources>

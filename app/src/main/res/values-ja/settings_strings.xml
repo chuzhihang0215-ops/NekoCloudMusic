@@ -252,14 +252,14 @@
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. アニメホーム、検索、詳細、番組表、クラウド追番は中国で使えるミラーを優先し、Bangumi の読み込みに VPN が不要に
-2. ルール管理を強化：各ルールの有効/無効、一括切替、絞り込み、更新。自動検索は無効・認証必要ルールをスキップ
-3. 再生開始時に有効なソースをすべて自動検索し、タイトルと年で結果を統合。ソースを一つずつ試す必要なし
-4. 検索結果・エピソード選択時の入れ子スクロールと重複キーによるクラッシュを修正。プレイヤー初期化失敗はエラー表示に
-5. アニメと番組表のカバーはアクセス可能な画像ホストを優先
-6. 3.1.1 の内容を維持：直接 m3u8/mp4 優先、WebView 解決、ExoPlayer、エピソード、画質、次話自動再生
-7. コメントは DanDanPlay AppId/Key が必要。ダウンロード/操作/ネットワークは設定保存のみ
-8. 旧 2.8.1 の更新確認ユーザーは本版を直接インストールしてください</string>
+    <string name="set_changelog_body">1. 起動アニメーション：付属のアニメ画像を拡大/浮遊/フェードで表示。背景色・透明度・時間をカスタマイズ可能、タップでスキップ
+2. アニメ設定から「更新設定」を削除。更新確認は「アプリについて」に残る
+3. ネットワーク設定を再構成：アニメ項目加速（直結/ミラー）、ルールリポジトリ加速（gh-proxy/ghfast/GitCode/直結）、画像加速（カバーとアバター、wsrv ミラー）
+4. ネットワーク設定にプロキシを追加：有効化、プロキシアドレス、テスト URL、保存してテスト。アプリ通信・WebView・プレイヤーに適用
+5. 再生ページでエピソードを長押しして複数選択ダウンロード。mp4 と HLS（最高ビットレート/AES-128）に対応。解析が必要な話は順番に処理
+6. 履歴に「アニメダウンロード」ページを追加：進捗、再試行、削除、完了分の消去、開く
+7. 更新ダイアログでミラープロキシまたは GitHub 直結を選択可能
+8. 3.2.0 を維持：Bangumi の中国向けミラー、ルール管理、自動ソース検索、クラッシュ修正</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>
@@ -281,4 +281,25 @@
     <string name="set_nav_hide_search_desc">ボトムナビゲーションに検索を表示しない</string>
     <string name="set_nav_hide_dynamic">動態を隠す</string>
     <string name="set_nav_hide_dynamic_desc">ボトムナビゲーションに動態を表示しない</string>
+
+    <string name="set_launch_title">起動アニメーション</string>
+    <string name="set_launch_desc">アニメ画像を起動時に表示。背景色と透明度をカスタマイズできます</string>
+    <string name="set_launch_enable">起動アニメーションを表示</string>
+    <string name="set_launch_enable_desc">コールドスタート時に表示。タップでスキップ</string>
+    <string name="set_launch_background">背景色</string>
+    <string name="set_launch_color_theme">テーマに合わせる</string>
+    <string name="set_launch_color_black">ブラック</string>
+    <string name="set_launch_color_white">ホワイト</string>
+    <string name="set_launch_color_pink">ピンク</string>
+    <string name="set_launch_color_lavender">ラベンダー</string>
+    <string name="set_launch_color_sky">スカイブルー</string>
+    <string name="set_launch_custom_color">カスタムカラー（#RRGGBB）</string>
+    <string name="set_launch_custom_hint">#FFB6D9</string>
+    <string name="set_launch_apply_color">適用</string>
+    <string name="set_launch_invalid_color">色の形式が正しくありません。#RRGGBB を入力してください</string>
+    <string name="set_launch_alpha">背景の不透明度</string>
+    <string name="set_launch_alpha_desc">0% 透明、100% 不透明</string>
+    <string name="set_launch_duration">アニメーション時間</string>
+    <string name="set_launch_duration_value">%1$d 秒</string>
+    <string name="set_launch_note">不透明度が 100% 未満のとき、背面ページが透けて見えます。タップでスキップできます。</string>
 </resources>

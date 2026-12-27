@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -32,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -61,10 +61,7 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.core.anime.AnimeRule
 import top.aryun.cloudmusic.core.anime.AnimeRuleRepository
 import top.aryun.cloudmusic.core.bangumi.BangumiApi
-import top.aryun.cloudmusic.core.update.UpdateCheckOutcome
-import top.aryun.cloudmusic.core.update.UpdateChecker
-import top.aryun.cloudmusic.core.update.UpdateRelease
-import top.aryun.cloudmusic.ui.components.UpdateDialog
+import top.aryun.cloudmusic.core.net.NetworkSettings
 import top.aryun.cloudmusic.ui.theme.AppTheme
 
 private enum class BangumiPage(
@@ -81,7 +78,6 @@ private enum class BangumiPage(
     INTERFACE(R.string.bangumi_settings_interface_title, R.string.bangumi_settings_interface_desc, Icons.Outlined.Pages),
     SYNC(R.string.bangumi_settings_sync_title, R.string.bangumi_settings_sync_desc, Icons.Outlined.Cloud),
     NETWORK(R.string.bangumi_settings_network_title, R.string.bangumi_settings_network_desc, Icons.Outlined.Language),
-    UPDATE(R.string.bangumi_settings_update_title, R.string.bangumi_settings_update_desc, Icons.Outlined.Update),
     STORAGE(R.string.bangumi_settings_storage_title, R.string.bangumi_settings_storage_desc, Icons.Outlined.Storage),
 }
 
@@ -91,7 +87,7 @@ private val bangumiPageGroups = listOf(
     BangumiPageGroup(R.string.bangumi_settings_group_play, listOf(BangumiPage.PLAY, BangumiPage.DANMAKU, BangumiPage.CONTROLS)),
     BangumiPageGroup(R.string.bangumi_settings_group_resource, listOf(BangumiPage.RULES, BangumiPage.DOWNLOAD)),
     BangumiPageGroup(R.string.bangumi_settings_group_app, listOf(BangumiPage.APPEARANCE, BangumiPage.INTERFACE, BangumiPage.SYNC, BangumiPage.NETWORK)),
-    BangumiPageGroup(R.string.bangumi_settings_group_other, listOf(BangumiPage.UPDATE, BangumiPage.STORAGE)),
+    BangumiPageGroup(R.string.bangumi_settings_group_other, listOf(BangumiPage.STORAGE)),
 )
 
 @Composable
@@ -157,8 +153,7 @@ fun BangumiSettingsSection() {
                 BangumiPage.APPEARANCE -> AppearanceSettings()
                 BangumiPage.INTERFACE -> InterfaceSettings()
                 BangumiPage.SYNC -> SyncSettings()
-                BangumiPage.NETWORK -> NetworkSettings()
-                BangumiPage.UPDATE -> UpdateSettings()
+                BangumiPage.NETWORK -> NetworkSettingsPage()
                 BangumiPage.STORAGE -> StorageSettings()
             }
         }
@@ -518,21 +513,290 @@ private fun InterfaceSettings() {
 }
 
 @Composable
-private fun NetworkSettings() {
-    val store = AppGraph.bangumiStore
-    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
-    val mirror = remember(settingsRev) { store.mirrorEnabled }
+private fun NetworkSettingsPage() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val rev by NetworkSettings.revision.collectAsStateWithLifecycle()
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    var picker by remember { mutableStateOf<NetworkPicker?>(null) }
+    var proxyUrl by remember { mutableStateOf(NetworkSettings.proxyUrl) }
+    var testUrl by remember { mutableStateOf(NetworkSettings.proxyTestUrl) }
+    var testing by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    val bangumiMode = remember(rev) { NetworkSettings.bangumiAcceleration }
+    val rulesMode = remember(rev) { NetworkSettings.rulesMirror }
+    val imageMode = remember(rev) { NetworkSettings.imageAcceleration }
+    val proxyEnabled = remember(rev) { NetworkSettings.proxyEnabled }
+
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
-            SwitchRow(
-                title = R.string.bangumi_settings_mirror,
-                desc = R.string.bangumi_settings_mirror_desc,
-                checked = mirror,
+            SectionIntro(stringResource(R.string.network_accel_title))
+            NetworkModeRow(
+                icon = Icons.Outlined.Language,
+                title = R.string.network_bangumi_title,
+                desc = R.string.network_bangumi_desc,
+                value = modeText(bangumiModes, bangumiMode),
                 textColor = textColor,
-            ) { store.mirrorEnabled = it }
+            ) { picker = NetworkPicker.BANGUMI }
+            GroupDivider()
+            NetworkModeRow(
+                icon = Icons.Outlined.Extension,
+                title = R.string.network_rules_title,
+                desc = R.string.network_rules_desc,
+                value = modeText(rulesModes, rulesMode),
+                textColor = textColor,
+            ) { picker = NetworkPicker.RULES }
+            GroupDivider()
+            NetworkModeRow(
+                icon = Icons.Outlined.Palette,
+                title = R.string.network_image_title,
+                desc = R.string.network_image_desc,
+                value = modeText(imageModes, imageMode),
+                textColor = textColor,
+            ) { picker = NetworkPicker.IMAGE }
         }
     }
+
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SectionIntro(stringResource(R.string.network_proxy_title))
+            SwitchRow(
+                title = R.string.network_proxy_enable,
+                desc = R.string.network_proxy_enable_desc,
+                checked = proxyEnabled,
+                textColor = textColor,
+            ) { enabled ->
+                if (enabled && NetworkSettings.proxyUrl.isBlank()) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.network_proxy_need_url),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    NetworkSettings.proxyEnabled = enabled
+                }
+            }
+            GroupDivider()
+            Column(
+                Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.network_proxy_config),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = textColor,
+                )
+                OutlinedTextField(
+                    value = proxyUrl,
+                    onValueChange = { proxyUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.network_proxy_url)) },
+                    placeholder = { Text(stringResource(R.string.network_proxy_url_hint)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = testUrl,
+                    onValueChange = { testUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.network_proxy_test_url)) },
+                    placeholder = { Text(stringResource(R.string.network_proxy_test_url_hint)) },
+                    singleLine = true,
+                )
+                Button(
+                    enabled = !testing,
+                    onClick = {
+                        if (proxyUrl.isBlank()) {
+                            message = context.getString(R.string.network_proxy_need_url)
+                            return@Button
+                        }
+                        if (NetworkSettings.parseProxy(proxyUrl) == null) {
+                            message = context.getString(R.string.network_proxy_invalid)
+                            return@Button
+                        }
+                        NetworkSettings.proxyUrl = proxyUrl
+                        NetworkSettings.proxyTestUrl = testUrl
+                        testing = true
+                        message = null
+                        scope.launch {
+                            val result = NetworkSettings.testProxy(proxyUrl, testUrl)
+                            testing = false
+                            result.onSuccess {
+                                NetworkSettings.proxyEnabled = true
+                                message = context.getString(R.string.network_proxy_test_ok)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.network_proxy_test_ok),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }.onFailure {
+                                NetworkSettings.proxyEnabled = false
+                                message = context.getString(
+                                    R.string.network_proxy_test_fail,
+                                    it.message ?: "",
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    Text(
+                        if (testing) stringResource(R.string.network_proxy_testing)
+                        else stringResource(R.string.network_proxy_save_test),
+                    )
+                }
+                message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (it == context.getString(R.string.network_proxy_test_ok)) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                    )
+                }
+                Text(
+                    stringResource(R.string.network_proxy_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    picker?.let { kind ->
+        val (title, options, current) = when (kind) {
+            NetworkPicker.BANGUMI -> Triple(R.string.network_bangumi_title, bangumiModes, bangumiMode)
+            NetworkPicker.RULES -> Triple(R.string.network_rules_title, rulesModes, rulesMode)
+            NetworkPicker.IMAGE -> Triple(R.string.network_image_title, imageModes, imageMode)
+        }
+        ModePickerDialog(
+            title = title,
+            options = options,
+            current = current,
+            onSelect = { id ->
+                when (kind) {
+                    NetworkPicker.BANGUMI -> NetworkSettings.bangumiAcceleration = id
+                    NetworkPicker.RULES -> {
+                        NetworkSettings.rulesMirror = id
+                        AppGraph.bangumiStore.rulesUrl = ""
+                    }
+                    NetworkPicker.IMAGE -> NetworkSettings.imageAcceleration = id
+                }
+                picker = null
+            },
+            onDismiss = { picker = null },
+        )
+    }
+}
+
+private enum class NetworkPicker { BANGUMI, RULES, IMAGE }
+
+private data class NetworkModeOption(val id: String, val label: Int, val desc: Int)
+
+private val bangumiModes = listOf(
+    NetworkModeOption(NetworkSettings.BANGUMI_DIRECT, R.string.network_mode_direct, R.string.network_bangumi_direct_desc),
+    NetworkModeOption(NetworkSettings.BANGUMI_MIRROR, R.string.network_mode_mirror, R.string.network_bangumi_mirror_desc),
+)
+
+private val rulesModes = listOf(
+    NetworkModeOption(NetworkSettings.RULES_GHPROXY, R.string.network_mode_ghproxy, R.string.network_rules_ghproxy_desc),
+    NetworkModeOption(NetworkSettings.RULES_GHFAST, R.string.network_mode_ghfast, R.string.network_rules_ghfast_desc),
+    NetworkModeOption(NetworkSettings.RULES_GITCODE, R.string.network_mode_gitcode, R.string.network_rules_gitcode_desc),
+    NetworkModeOption(NetworkSettings.RULES_DIRECT, R.string.network_mode_direct, R.string.network_rules_direct_desc),
+)
+
+private val imageModes = listOf(
+    NetworkModeOption(NetworkSettings.IMAGE_DIRECT, R.string.network_mode_direct, R.string.network_image_direct_desc),
+    NetworkModeOption(NetworkSettings.IMAGE_MIRROR, R.string.network_mode_mirror, R.string.network_image_mirror_desc),
+)
+
+@Composable
+private fun modeText(options: List<NetworkModeOption>, id: String): String {
+    val label = options.firstOrNull { it.id == id }?.label
+    return if (label != null) stringResource(label) else id
+}
+
+@Composable
+private fun NetworkModeRow(
+    icon: ImageVector,
+    @androidx.annotation.StringRes title: Int,
+    @androidx.annotation.StringRes desc: Int,
+    value: String,
+    textColor: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, color = textColor)
+            Text(
+                stringResource(desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // value 传进来的是 @StringRes 的文本或 current id；标签在调用处已转成可读值
+        Text(value, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.64f),
+        )
+    }
+}
+
+@Composable
+private fun ModePickerDialog(
+    @androidx.annotation.StringRes title: Int,
+    options: List<NetworkModeOption>,
+    current: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = {
+            Column {
+                options.forEach { option ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(option.id) }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = option.id == current,
+                            onClick = { onSelect(option.id) },
+                        )
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text(stringResource(option.label))
+                            Text(
+                                stringResource(option.desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.set_cancel))
+            }
+        },
+    )
 }
 
 @Composable
@@ -652,73 +916,6 @@ private fun SyncSettings() {
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun UpdateSettings() {
-    val context = LocalContext.current
-    val store = AppGraph.store
-    val scope = rememberCoroutineScope()
-    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
-    var auto by remember { mutableStateOf(store.updateReminderEnabled) }
-    var checking by remember { mutableStateOf(false) }
-    var release by remember { mutableStateOf<UpdateRelease?>(null) }
-    release?.let {
-        UpdateDialog(
-            release = it,
-            onDismiss = { release = null },
-            onNever = { release = null },
-            isAuto = false,
-        )
-    }
-    SettingsGroupCard {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            SwitchRow(
-                title = R.string.bangumi_settings_auto_update,
-                desc = R.string.bangumi_settings_auto_update_desc,
-                checked = auto,
-                textColor = textColor,
-            ) {
-                auto = it
-                store.updateReminderEnabled = it
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !checking) {
-                        checking = true
-                        scope.launch {
-                            when (val result = runCatching { UpdateChecker.check(manual = true) }.getOrNull()) {
-                                is UpdateCheckOutcome.Available -> release = result.release
-                                UpdateCheckOutcome.UpToDate -> Toast.makeText(
-                                    context,
-                                    context.getString(R.string.update_up_to_date),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                                else -> Toast.makeText(
-                                    context,
-                                    context.getString(R.string.update_check_failed),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            }
-                            checking = false
-                        }
-                    }
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.bangumi_settings_check_update),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textColor,
-                )
-                if (checking) {
-                    Text(stringResource(R.string.update_checking), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
     }
 }
 
