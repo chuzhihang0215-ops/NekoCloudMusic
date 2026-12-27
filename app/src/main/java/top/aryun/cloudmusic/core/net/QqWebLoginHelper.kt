@@ -108,7 +108,7 @@ object QqLoginBridge {
                 currentPng = pngBytes
                 qrPng.value = pngBytes
                 statusText.value = "请用手机 QQ 扫一扫下方二维码（同手机可点上方按钮直达扫一扫）"
-                pollQrLogin(cookieMap)
+                pollQrLogin(appContext, cookieMap)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
@@ -222,7 +222,7 @@ object QqLoginBridge {
         }
     }
 
-    private suspend fun pollQrLogin(cookieMap: MutableMap<String, String>) {
+    private suspend fun pollQrLogin(appContext: Context, cookieMap: MutableMap<String, String>) {
         val deadline = System.currentTimeMillis() + 180_000L
         while (currentCoroutineContext().isActive && System.currentTimeMillis() < deadline) {
             val params = linkedMapOf(
@@ -280,7 +280,7 @@ object QqLoginBridge {
                     val checkSigUrl = args.getOrElse(2) { "" }
                     statusText.value = "QQ 已确认，正在换取 QQ 音乐登录态…"
                     android.util.Log.i("QqLogin", "ptqrlogin confirmed, checkSigUrl host=" + Uri.parse(checkSigUrl).host)
-                    val result = completeSignIn(context.applicationContext, cookieMap, checkSigUrl)
+                    val result = completeSignIn(appContext, cookieMap, checkSigUrl)
                     result.onSuccess { cookies ->
                         AppGraph.store.saveCookies(Source.QQ, cookies)
                         val uinDigits = cookies["uin"].orEmpty().filter(Char::isDigit)
@@ -365,7 +365,7 @@ object QqLoginBridge {
         val re = Regex("""(p_skey|skey|p_uin|uin|pt2gguin)\s*[=:]\s*['"]?([A-Za-z0-9%@._*-]{5,})""")
         for (m in re.findAll(body)) {
             val k = m.groupValues[1]
-            val v = m.groupValues[2].trim(''', '"', ',', ';')
+            val v = m.groupValues[2].trim(' ', '\u0027', '"', ',', ';')
             if (v.isNotEmpty() && cookieMap[k].isNullOrBlank()) cookieMap[k] = v
         }
     }
@@ -377,7 +377,7 @@ object QqLoginBridge {
         rawCheckSigUrl: String,
     ): Result<Map<String, String>> = withContext(Dispatchers.IO) {
         runCatching {
-            val startUrl = rawCheckSigUrl.replace("\/", "/").trim()
+            val startUrl = rawCheckSigUrl.replace("""\/""", "/").trim()
             trace("start checkSig: " + shortUrl(startUrl))
             if (startUrl.isBlank()) throw IllegalStateException("ptqrlogin 返回的跳转地址为空")
 
