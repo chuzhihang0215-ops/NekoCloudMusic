@@ -276,11 +276,11 @@
 
     <!-- ボトムバーの整理 -->
     <string name="set_nav_clean_title">ボトムバー整理</string>
-    <string name="set_nav_clean_desc">使わないボトムタブを隠してすっきりさせます。変更はすぐに反映されます。</string>
+    <string name="set_nav_clean_desc">ボトムバーとフローティングボタンの表示項目を調整します。すぐに反映されます。</string>
     <string name="set_nav_hide_home">ホームを隠す</string>
     <string name="set_nav_hide_home_desc">ボトムナビゲーションにホームを表示しない</string>
     <string name="set_nav_hide_search">検索を隠す</string>
-    <string name="set_nav_hide_search_desc">ボトムナビゲーションに検索を表示しない</string>
+    <string name="set_nav_hide_search_desc">ホーム上部の検索バーとクイックメニューの検索を隠します</string>
     <string name="set_nav_hide_dynamic">動態を隠す</string>
-    <string name="set_nav_hide_dynamic_desc">ボトムナビゲーションに動態を表示しない</string>
+    <string name="set_nav_hide_dynamic_desc">クイックメニューに動態を表示しない</string>
 </resources>

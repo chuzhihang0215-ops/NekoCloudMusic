@@ -30,3 +30,11 @@ val DaySurfaceHigh = Color(0xFFF0F2F8)
 val DayOutline = Color(0xFFE2E5EE)
 val DayOnBackground = Color(0xFF14161C)
 val DayOnSurfaceVariant = Color(0xFF5E6472)
+
+// Miuix / HyperOS 色板
+val MiuixBlue = Color(0xFF3482FF)
+val MiuixBlueLight = Color(0xFF4A90FF)
+val MiuixDayBackground = Color(0xFFF5F5F7)
+val MiuixDaySurface = Color(0xFFFFFFFF)
+val MiuixNightBackground = Color(0xFF000000)
+val MiuixNightSurface = Color(0xFF1C1C1E)

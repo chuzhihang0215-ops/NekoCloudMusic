@@ -557,6 +557,29 @@ class SessionStore(context: Context) {
             navSettingsRevision.value++
         }
 
+    // ---------- UI 风格（Miuix / Material）与悬浮功能球 ----------
+    var uiStyle: String
+        get() = prefs.getString(KEY_UI_STYLE, "miuix") ?: "miuix"
+        set(value) = prefs.edit { putString(KEY_UI_STYLE, value) }
+
+    /** 是否显示右下角可拖动的悬浮功能球。 */
+    var showFab: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_FAB, true)
+        set(value) {
+            prefs.edit { putBoolean(KEY_SHOW_FAB, value) }
+            navSettingsRevision.value++
+        }
+
+    /** 悬浮球中心相对可拖动区域宽度的比例（-1 表示未拖动过、用默认右下角）。 */
+    var fabPosX: Float
+        get() = prefs.getFloat(KEY_FAB_POS_X, -1f)
+        set(value) = prefs.edit { putFloat(KEY_FAB_POS_X, value) }
+
+    /** 悬浮球中心相对可拖动区域高度的比例（-1 表示未拖动过、用默认右下角）。 */
+    var fabPosY: Float
+        get() = prefs.getFloat(KEY_FAB_POS_Y, -1f)
+        set(value) = prefs.edit { putFloat(KEY_FAB_POS_Y, value) }
+
     // ---------- 欢迎界面 ----------
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
@@ -1049,6 +1072,10 @@ class SessionStore(context: Context) {
         private const val KEY_HIDE_NAV_DYNAMIC = "hide_nav_dynamic"
         private const val KEY_HIDE_NAV_LIBRARY = "hide_nav_library"
         private const val KEY_HIDE_NAV_SETTINGS = "hide_nav_settings"
+        private const val KEY_UI_STYLE = "ui_style"
+        private const val KEY_SHOW_FAB = "show_fab"
+        private const val KEY_FAB_POS_X = "fab_pos_x"
+        private const val KEY_FAB_POS_Y = "fab_pos_y"
         private const val KEY_KUGOU_AUTO_CLAIM_VIP = "kugou_auto_claim_vip"
         private const val KEY_KUGOU_VIP_LAST_RUN_KEY = "kugou_vip_last_run_key"
         private const val KEY_KUGOU_VIP_LAST_STATUS = "kugou_vip_last_status"

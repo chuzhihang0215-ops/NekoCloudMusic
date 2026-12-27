@@ -279,11 +279,11 @@
 
     <!-- 底栏净化 -->
     <string name="set_nav_clean_title">底栏净化</string>
-    <string name="set_nav_clean_desc">隐藏不常用的底部入口，让底栏更干净；改完立即生效</string>
+    <string name="set_nav_clean_desc">调整底部导航与悬浮球中显示的入口；改完立即生效</string>
     <string name="set_nav_hide_home">隐藏首页</string>
     <string name="set_nav_hide_home_desc">不在底部导航显示“首页”</string>
     <string name="set_nav_hide_search">隐藏搜索</string>
-    <string name="set_nav_hide_search_desc">不在底部导航显示“搜索”</string>
+    <string name="set_nav_hide_search_desc">隐藏首页顶栏搜索框与悬浮球中的“搜索”入口</string>
     <string name="set_nav_hide_dynamic">隐藏动态</string>
-    <string name="set_nav_hide_dynamic_desc">不在底部导航显示“动态”</string>
+    <string name="set_nav_hide_dynamic_desc">不在悬浮球中显示“动态”入口</string>
 </resources>

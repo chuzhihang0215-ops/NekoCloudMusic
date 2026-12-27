@@ -10,7 +10,7 @@
     <string name="set_sec_cleanup_desc">底栏净化与隐藏入口</string>
     <string name="set_group_bangumi">番剧与净化</string>
     <string name="set_nav_hide_library">隐藏历史</string>
-    <string name="set_nav_hide_library_desc">隐藏底栏的历史（原曲库）入口</string>
+    <string name="set_nav_hide_library_desc">不在悬浮球中显示“历史”入口</string>
     <string name="set_nav_hide_settings">隐藏设置</string>
     <string name="set_nav_hide_settings_desc">隐藏底栏的设置入口</string>
     <string name="bangumi_home_title">番剧</string>

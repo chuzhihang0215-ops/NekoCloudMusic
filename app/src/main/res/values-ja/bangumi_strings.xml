@@ -10,7 +10,7 @@
     <string name="set_sec_cleanup_desc">ボトムバーの整理と項目非表示</string>
     <string name="set_group_bangumi">アニメとクリーンアップ</string>
     <string name="set_nav_hide_library">履歴を隠す</string>
-    <string name="set_nav_hide_library_desc">履歴（旧ライブラリ）をボトムバーから隠す</string>
+    <string name="set_nav_hide_library_desc">クイックメニューに履歴を表示しない</string>
     <string name="set_nav_hide_settings">設定を隠す</string>
     <string name="set_nav_hide_settings_desc">設定をボトムバーから隠す</string>
     <string name="bangumi_home_title">アニメ</string>

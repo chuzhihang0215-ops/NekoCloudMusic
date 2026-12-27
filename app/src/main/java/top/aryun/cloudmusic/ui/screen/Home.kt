@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,6 +66,7 @@ import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
 import top.aryun.cloudmusic.ui.components.SectionHeader
+import top.aryun.cloudmusic.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -175,6 +177,47 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
+        // 首页顶部搜索入口：替代底栏的搜索 tab，点击进入完整搜索页
+        if (!AppGraph.store.hideNavSearch) {
+            item {
+                androidx.compose.material3.Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (AppTheme.isMiuix) {
+                        MaterialTheme.colorScheme.surface
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    shadowElevation = if (AppTheme.isMiuix) 1.dp else 0.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clickable {
+                            nav.navigate(Routes.SEARCH) { launchSingleTop = true }
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.Search,
+                            contentDescription = stringResource(R.string.app_tab_search),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            stringResource(R.string.search_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
         if (dailySongs.isNotEmpty()) {
             item {
                 DailyHomeCard(
@@ -194,9 +237,7 @@ fun HomeScreen(nav: NavController) {
                             onClick = {
                                 SearchQueryBus.pending = word
                                 nav.navigate(Routes.SEARCH) {
-                                    popUpTo(Routes.HOME) { saveState = true }
                                     launchSingleTop = true
-                                    restoreState = true
                                 }
                             },
                             label = { Text(word, maxLines = 1, overflow = TextOverflow.Ellipsis) },

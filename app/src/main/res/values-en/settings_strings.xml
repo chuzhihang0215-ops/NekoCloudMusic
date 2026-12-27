@@ -276,11 +276,11 @@
 
     <!-- Bottom navigation cleanup -->
     <string name="set_nav_clean_title">Declutter bottom bar</string>
-    <string name="set_nav_clean_desc">Hide less-used bottom tabs and keep the bar tidy. Changes apply immediately.</string>
+    <string name="set_nav_clean_desc">Adjust entries in the bottom bar and quick button. Changes apply immediately.</string>
     <string name="set_nav_hide_home">Hide Home</string>
     <string name="set_nav_hide_home_desc">Do not show Home in the bottom navigation</string>
     <string name="set_nav_hide_search">Hide Search</string>
-    <string name="set_nav_hide_search_desc">Do not show Search in the bottom navigation</string>
+    <string name="set_nav_hide_search_desc">Hide the Home top search bar and Search in the quick button</string>
     <string name="set_nav_hide_dynamic">Hide Feed</string>
-    <string name="set_nav_hide_dynamic_desc">Do not show Feed in the bottom navigation</string>
+    <string name="set_nav_hide_dynamic_desc">Do not show Feed in the floating quick menu</string>
 </resources>

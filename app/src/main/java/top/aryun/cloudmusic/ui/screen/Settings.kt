@@ -12,6 +12,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -47,10 +49,12 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +80,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -110,6 +115,7 @@ import top.aryun.cloudmusic.player.AudioCache
 import top.aryun.cloudmusic.player.CrossSourceMatch
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.Routes
+import top.aryun.cloudmusic.ui.components.AppSwitch
 import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
@@ -318,14 +324,17 @@ private fun SettingsScaffold(
 private fun SettingsTitleBar(textColor: Color, title: String) {
     Text(
         title,
-        Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-        style = MaterialTheme.typography.headlineSmall,
+        Modifier.padding(
+            horizontal = if (AppTheme.isMiuix) 22.dp else 16.dp,
+            vertical = if (AppTheme.isMiuix) 16.dp else 10.dp,
+        ),
+        style = if (AppTheme.isMiuix) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
         color = textColor,
     )
 }
 
-/** 分组卡片：圆角容器里若干行，行间分隔线缩进到文字起点。 */
+/** 分组卡片：Miuix 用纯白/深灰大圆角卡片，Material 用 tonal 半透明卡片。 */
 @Composable
 internal fun SettingsGroupCard(
     modifier: Modifier = Modifier,
@@ -333,39 +342,50 @@ internal fun SettingsGroupCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(if (AppTheme.isMiuix) 28.dp else 22.dp),
+        color = if (AppTheme.isMiuix) {
+            MaterialTheme.colorScheme.surface
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+        },
+        shadowElevation = if (AppTheme.isMiuix) 0.5.dp else 0.dp,
     ) {
         Column(Modifier.fillMaxWidth(), content = content)
     }
 }
 
-/** 首页分组标题：primary 色小标题压在分组卡片上方。 */
+/** 首页分组标题：Miuix 用低调灰色小标题，Material 用 primary 色。 */
 @Composable
 private fun GroupTitle(text: String) {
     Text(
         text,
-        Modifier.padding(start = 22.dp, top = 10.dp, end = 16.dp, bottom = 6.dp),
+        Modifier.padding(
+            start = if (AppTheme.isMiuix) 26.dp else 22.dp,
+            top = if (AppTheme.isMiuix) 14.dp else 10.dp,
+            end = 16.dp,
+            bottom = 6.dp,
+        ),
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = if (AppTheme.isMiuix) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
     )
 }
 
-/** 区块引导标题：标题 + 一行说明，同为 primary 色。 */
+/** 区块引导标题：标题 + 一行说明。 */
 @Composable
 internal fun SectionIntro(title: String, desc: String? = null) {
+    val introColor = if (AppTheme.isMiuix) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
     Column(
         Modifier
             .fillMaxWidth()
             .padding(start = 18.dp, top = 10.dp, end = 18.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(title, style = MaterialTheme.typography.titleSmall, color = introColor)
         desc?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.76f),
+                color = introColor.copy(alpha = 0.82f),
             )
         }
     }
@@ -374,12 +394,19 @@ internal fun SectionIntro(title: String, desc: String? = null) {
 @Composable
 internal fun GroupDivider() {
     HorizontalDivider(
-        Modifier.padding(start = 74.dp, end = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        Modifier.padding(start = if (AppTheme.isMiuix) 24.dp else 74.dp, end = if (AppTheme.isMiuix) 24.dp else 16.dp),
+        thickness = if (AppTheme.isMiuix) 0.5.dp else 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (AppTheme.isMiuix) 0.9f else 0.5f),
     )
 }
 
-/** 主页入口行：42dp 图标位 + 标题/说明 + 右箭头，行高不低于 76dp。 */
+private val miuixIconTileColors = listOf(
+    Color(0xFF3482FF), Color(0xFFAF52DE), Color(0xFFFF6B3D), Color(0xFF34C759),
+    Color(0xFF5856D6), Color(0xFFFF2D55), Color(0xFF32ADE6), Color(0xFF8E8E93),
+    Color(0xFF00C7BE), Color(0xFFAF52DE), Color(0xFF5A8BFF),
+)
+
+/** 主页入口行：Miuix 用 HyperOS 彩色圆角图标块，Material 用单色 primary 图标。 */
 @Composable
 private fun SettingsNavRow(
     section: SettingSection,
@@ -389,22 +416,39 @@ private fun SettingsNavRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 76.dp)
+            .heightIn(min = if (AppTheme.isMiuix) 70.dp else 76.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            Modifier.width(42.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                section.icon,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-            )
+        if (AppTheme.isMiuix) {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(miuixIconTileColors[section.ordinal % miuixIconTileColors.size]),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    section.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = Color.White,
+                )
+            }
+        } else {
+            Box(
+                Modifier.width(42.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    section.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                )
+            }
         }
         Column(
             Modifier.weight(1f),
@@ -506,6 +550,39 @@ private fun ThemeSection() {
     var playerStyle by remember { mutableStateOf(store.playerStyle) }
     var playerCoverAnimation by remember { mutableStateOf(store.playerCoverAnimation) }
     var playerBackdropBlur by remember { mutableStateOf(store.playerBackdropBlur) }
+
+    // UI 风格切换：Miuix（澎湃 OS 风格）/ Material（Material You），立即全局生效
+    SettingsGroupCard {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            SectionIntro(
+                stringResource(R.string.ui_style_title),
+                stringResource(R.string.ui_style_desc),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                UiStyleCard(
+                    title = stringResource(R.string.ui_style_miuix),
+                    desc = stringResource(R.string.ui_style_miuix_short),
+                    icon = Icons.Outlined.PhoneAndroid,
+                    selected = AppTheme.uiStyle == AppTheme.STYLE_MIUIX,
+                    onClick = { AppTheme.applyUiStyle(AppTheme.STYLE_MIUIX) },
+                    modifier = Modifier.weight(1f),
+                )
+                UiStyleCard(
+                    title = stringResource(R.string.ui_style_material),
+                    desc = stringResource(R.string.ui_style_material_short),
+                    icon = Icons.Outlined.Widgets,
+                    selected = AppTheme.uiStyle == AppTheme.STYLE_MATERIAL,
+                    onClick = { AppTheme.applyUiStyle(AppTheme.STYLE_MATERIAL) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
 
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
@@ -684,9 +761,56 @@ private fun ThemeSection() {
 }
 
 @Composable
+private fun UiStyleCard(
+    title: String,
+    desc: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    val bgColor = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (AppTheme.isMiuix) 0.75f else 0.5f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    }
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bgColor)
+            .border(1.5.dp, borderColor, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp),
+        )
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            desc,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 private fun CleanupSection() {
     val store = AppGraph.store
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
+    var showFab by remember { mutableStateOf(store.showFab) }
     var hideHome by remember { mutableStateOf(store.hideNavHome) }
     var hideSearch by remember { mutableStateOf(store.hideNavSearch) }
     var hideDynamic by remember { mutableStateOf(store.hideNavDynamic) }
@@ -699,6 +823,16 @@ private fun CleanupSection() {
                 stringResource(R.string.set_nav_clean_title),
                 stringResource(R.string.set_nav_clean_desc),
             )
+            SwitchRow(
+                title = R.string.set_nav_show_fab,
+                desc = R.string.set_nav_show_fab_desc,
+                checked = showFab,
+                textColor = textColor,
+            ) {
+                showFab = it
+                store.showFab = it
+            }
+            GroupDivider()
             SwitchRow(
                 title = R.string.set_nav_hide_home,
                 desc = R.string.set_nav_hide_home_desc,
@@ -2170,7 +2304,7 @@ internal fun SwitchRow(
         Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+            .padding(horizontal = 18.dp, vertical = if (AppTheme.isMiuix) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -2181,7 +2315,8 @@ internal fun SwitchRow(
                 color = textColor.copy(alpha = 0.75f),
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Spacer(Modifier.width(12.dp))
+        AppSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

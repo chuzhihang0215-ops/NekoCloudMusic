@@ -30,4 +30,13 @@
     <string name="app_durmath_ok">Start playing</string>
     <string name="app_durmath_cancel">Do not play</string>
     <string name="app_tab_dynamics">Feed</string>
+    <string name="ui_style_title">UI Style</string>
+    <string name="ui_style_desc">Switch between Miuix and Material styles; applies immediately.</string>
+    <string name="ui_style_miuix">Miuix</string>
+    <string name="ui_style_miuix_short">HyperOS rounded cards &amp; capsule bar</string>
+    <string name="ui_style_material">Material</string>
+    <string name="ui_style_material_short">Material You dynamic color &amp; M3 widgets</string>
+    <string name="fab_quick_menu_desc">Quick menu (tap to expand, long-press to drag)</string>
+    <string name="set_nav_show_fab">Show floating quick button</string>
+    <string name="set_nav_show_fab_desc">Bottom-right by default. Long-press to move; tap to reveal Feed, History and Search.</string>
 </resources>

@@ -10,7 +10,7 @@
     <string name="set_sec_cleanup_desc">Bottom bar cleanup and hidden tabs</string>
     <string name="set_group_bangumi">Anime &amp; cleanup</string>
     <string name="set_nav_hide_library">Hide history</string>
-    <string name="set_nav_hide_library_desc">Hide the History (formerly Library) tab</string>
+    <string name="set_nav_hide_library_desc">Do not show History in the floating quick menu</string>
     <string name="set_nav_hide_settings">Hide settings</string>
     <string name="set_nav_hide_settings_desc">Hide the Settings tab</string>
     <string name="bangumi_home_title">Anime</string>

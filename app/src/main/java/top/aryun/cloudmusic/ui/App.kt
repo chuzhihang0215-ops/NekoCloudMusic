@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -49,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -74,6 +76,9 @@ import top.aryun.cloudmusic.listentogether.ListenTogetherInviteBus
 import top.aryun.cloudmusic.player.PlaybackGate
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.MiniPlayer
+import top.aryun.cloudmusic.ui.components.MiuixBottomBar
+import top.aryun.cloudmusic.ui.components.QuickMenuFab
+import top.aryun.cloudmusic.ui.components.StyleNavItem
 import top.aryun.cloudmusic.ui.components.UpdatePromptHost
 import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.minutesLabel
@@ -177,7 +182,7 @@ object Routes {
     fun comments(mixsongid: String, name: String) = "comments/$mixsongid/${name.encodeURLPath()}"
 }
 
-private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.SEARCH, Routes.SCHEDULE, Routes.DYNAMICS, Routes.LIBRARY, Routes.SETTINGS)
+private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.SCHEDULE, Routes.SETTINGS)
 
 /**
  * 顶层 tab（标准 Material 3 NavigationBar）。
@@ -191,14 +196,11 @@ private data class TopTab(
     val icon: ImageVector,
 )
 
-/** 顶层 tab：贴底 NavigationBar 与宽屏侧边 NavigationRail 共用同一批。 */
+/** 顶层 tab：首页 / 番剧 / 时间表 / 设置；搜索、动态、历史改由首页顶栏与右下悬浮球进入。 */
 private val topLevelTabs = listOf(
     TopTab(Routes.HOME, R.string.app_tab_home, Icons.Rounded.Home),
     TopTab(Routes.ANIME, R.string.app_tab_anime, Icons.Rounded.Tv),
-    TopTab(Routes.SEARCH, R.string.app_tab_search, Icons.Rounded.Search),
     TopTab(Routes.SCHEDULE, R.string.app_tab_schedule, Icons.Rounded.CalendarMonth),
-    TopTab(Routes.DYNAMICS, R.string.app_tab_dynamics, Icons.Rounded.DynamicFeed),
-    TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.History),
     TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
 )
 
@@ -373,13 +375,10 @@ fun App() {
         }
     }
 
-    // 底栏净化：隐藏首页 / 搜索 / 动态；设置变化时底部导航立即重排。
+    // 底栏净化：隐藏首页 / 设置；搜索、动态、历史收纳进右下角悬浮球。设置变化时底部导航立即重排。
     val navRevision by AppGraph.store.navSettingsRevision.collectAsStateWithLifecycle()
     fun isTopTabHidden(tabRoute: String): Boolean = when (tabRoute) {
         Routes.HOME -> AppGraph.store.hideNavHome
-        Routes.SEARCH -> AppGraph.store.hideNavSearch
-        Routes.DYNAMICS -> AppGraph.store.hideNavDynamic
-        Routes.LIBRARY -> AppGraph.store.hideNavLibrary
         Routes.SETTINGS -> AppGraph.store.hideNavSettings
         else -> false
     }
@@ -645,30 +644,65 @@ fun App() {
                         nav = nav,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(if (showBar) Modifier else Modifier.navigationBarsPadding()),
+                            .then(if (showBar) Modifier else Modifier.navigationBarsPadding())
+                            .then(
+                                if (AppTheme.isMiuix) {
+                                    Modifier
+                                        .padding(horizontal = 12.dp, bottom = if (showBar && !isWide) 2.dp else 8.dp)
+                                        .clip(RoundedCornerShape(20.dp))
+                                } else Modifier
+                            ),
                     )
                 }
                 // 宽屏由左侧导航栏负责顶层切换，底栏只在手机形态下出现
                 if (showBar && !isWide) {
-                    NavigationBar(Modifier.fillMaxWidth()) {
-                        visibleTopTabs.forEach { tab ->
-                            NavigationBarItem(
-                                selected = route == tab.route,
-                                onClick = {
-                                    nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.startDestinationId) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
-                                label = { Text(stringResource(tab.label)) },
-                            )
+                    val onSelectTab: (String) -> Unit = { target ->
+                        nav.navigate(target) {
+                            popUpTo(nav.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                    if (AppTheme.isMiuix) {
+                        MiuixBottomBar(
+                            items = visibleTopTabs.map { StyleNavItem(it.route, it.label, it.icon) },
+                            selectedRoute = route,
+                            onSelect = onSelectTab,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    } else {
+                        NavigationBar(Modifier.fillMaxWidth()) {
+                            visibleTopTabs.forEach { tab ->
+                                NavigationBarItem(
+                                    selected = route == tab.route,
+                                    onClick = { onSelectTab(tab.route) },
+                                    icon = {
+                                        Icon(
+                                            tab.icon,
+                                            contentDescription = stringResource(tab.label),
+                                        )
+                                    },
+                                    label = { Text(stringResource(tab.label)) },
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+
+        // 右下角可拖动悬浮功能球：点按旋转展开 动态 / 历史 / 搜索，长按拖动位置
+        QuickMenuFab(
+            nav = nav,
+            currentRoute = route,
+            showBottomBar = showBar,
+            isWide = isWide,
+            showMini = showMini,
+            modifier = Modifier.padding(start = if (railVisible) RAIL_WIDTH_DP.dp else 0.dp),
+        )
 
         UpdatePromptHost()
         }

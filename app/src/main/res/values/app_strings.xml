@@ -33,4 +33,13 @@
     <string name="app_durmath_ok">开始播放</string>
     <string name="app_durmath_cancel">取消播放</string>
     <string name="app_tab_dynamics">动态</string>
+    <string name="ui_style_title">界面风格</string>
+    <string name="ui_style_desc">切换 Miuix 与 Material 两套界面风格，立即全局生效</string>
+    <string name="ui_style_miuix">Miuix 风格</string>
+    <string name="ui_style_miuix_short">澎湃 OS 圆润卡片与胶囊质感</string>
+    <string name="ui_style_material">Material 风格</string>
+    <string name="ui_style_material_short">Material You 动态取色与标准组件</string>
+    <string name="fab_quick_menu_desc">快捷功能菜单（点按展开，长按拖动）</string>
+    <string name="set_nav_show_fab">显示悬浮功能球</string>
+    <string name="set_nav_show_fab_desc">默认在右下角，长按拖动位置，点按旋转展开动态、历史、搜索</string>
 </resources>
