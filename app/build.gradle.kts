@@ -13,11 +13,11 @@ android {
         applicationId = "top.aryun.cloudmusic"
         minSdk = 26
         targetSdk = 35
-        // versionCode 由 versionName 去点编码：3.0.1 → 3000001，
+        // versionCode 由 versionName 去点编码：3.1.1 → 3100001，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 3000002
-        versionName = "3.0.1-miuix"
+        versionCode = 3100002
+        versionName = "3.1.1-miuix"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -113,6 +113,8 @@ dependencies {
 
     // 网络
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.jsoup:jsoup:1.18.3")
+
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // 一起听协议层的 JSON 编解码（与 NeriPlayer-LTW 服务端协议字段一一对应）
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")

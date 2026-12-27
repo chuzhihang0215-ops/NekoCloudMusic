@@ -89,9 +89,7 @@ private data class QuickFabAction(
 fun QuickMenuFab(
     nav: NavController,
     currentRoute: String?,
-    showBottomBar: Boolean,
-    isWide: Boolean,
-    showMini: Boolean,
+    bottomBarHeightPx: Int,
     modifier: Modifier = Modifier,
 ) {
     val store = AppGraph.store
@@ -130,29 +128,35 @@ fun QuickMenuFab(
         val navBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat()
         val topLimit = statusTopPx + with(density) { 8.dp.toPx() }
 
-        // 默认右下角：避开底部导航（Miuix 胶囊条略高）与迷你播放条
-        val bottomBarPx = if (showBottomBar && !isWide) {
-            with(density) { (if (isMiuix) 98.dp else 80.dp).toPx() }
+        // 默认右下角：紧贴底部导航栏正上方（底栏高度由 App 根布局实测传入）
+        val defaultBottomClearance = if (bottomBarHeightPx > 0) {
+            bottomBarHeightPx.toFloat() + with(density) { 10.dp.toPx() }
         } else {
-            0f
+            navBottomPx + with(density) { 88.dp.toPx() }
         }
-        val miniPx = if (showMini) with(density) { 66.dp.toPx() } else 0f
-        val defaultBottomClearance = navBottomPx + bottomBarPx + miniPx + with(density) { 12.dp.toPx() }
 
         val maxX = (constraints.maxWidth - fabPx).coerceAtLeast(0f)
         val maxY = (constraints.maxHeight - fabPx).coerceAtLeast(0f)
         val travelY = (maxY - topLimit).coerceAtLeast(1f)
 
         var fabOffset by remember { mutableStateOf<IntOffset?>(null) }
+        // 是否为用户拖动过的自定义位置（未拖过时始终贴实测底栏正上方，首次实测高度回填后自动贴合）
+        var hasCustomPosition by remember {
+            mutableStateOf(store.fabPosX >= 0f && store.fabPosY >= 0f)
+        }
 
         LaunchedEffect(constraints.maxWidth, constraints.maxHeight, defaultBottomClearance) {
             val current = fabOffset
-            if (current == null) {
+            if (!hasCustomPosition || current == null) {
                 val sx = store.fabPosX
                 val sy = store.fabPosY
-                val x = if (sx >= 0f) sx.coerceIn(0f, 1f) * maxX else maxX - marginPx
-                val y = if (sy >= 0f) topLimit + sy.coerceIn(0f, 1f) * travelY else maxY - defaultBottomClearance
-                fabOffset = IntOffset(x.roundToInt(), y.coerceIn(topLimit, maxY).roundToInt())
+                val x = if (hasCustomPosition && sx >= 0f) sx.coerceIn(0f, 1f) * maxX else maxX - marginPx
+                val y = if (hasCustomPosition && sy >= 0f) {
+                    topLimit + sy.coerceIn(0f, 1f) * travelY
+                } else {
+                    maxY - defaultBottomClearance
+                }
+                fabOffset = IntOffset(x.coerceIn(0f, maxX).roundToInt(), y.coerceIn(topLimit, maxY).roundToInt())
             } else {
                 // 旋转屏幕 / 缩放界面后把悬浮球收回可视范围
                 fabOffset = IntOffset(
@@ -298,6 +302,7 @@ fun QuickMenuFab(
                             dragging = false
                             val cur = fabOffset
                             if (cur != null) {
+                                hasCustomPosition = true
                                 store.fabPosX = (cur.x / maxX.coerceAtLeast(1f)).coerceIn(0f, 1f)
                                 store.fabPosY = ((cur.y - topLimit) / travelY).coerceIn(0f, 1f)
                             }
@@ -306,6 +311,7 @@ fun QuickMenuFab(
                             dragging = false
                             val cur = fabOffset
                             if (cur != null) {
+                                hasCustomPosition = true
                                 store.fabPosX = (cur.x / maxX.coerceAtLeast(1f)).coerceIn(0f, 1f)
                                 store.fabPosY = ((cur.y - topLimit) / travelY).coerceIn(0f, 1f)
                             }

@@ -252,16 +252,15 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Fixed follow entries losing covers, ratings and countries after restart; fixed Anime settings not refreshing immediately; fixed schedule year label
-2. Renamed to YuefanBox across welcome, About, update prompts and APK name
-3. New Anime tab: Popular plus Slice of life, Original, School, Comedy, Fantasy, Yuri, Romance, Mystery, Action, Harem, Mecha, Drama, Idol, Healing and Isekai
-4. Search now has an Anime source with rectangular named result cards and a detail page
-5. New Schedule tab: today / all dates / weekday, year and seasons, popularity order; entries show episodes, type and country
-6. Library is now History, with a Follow tab between Local and NetEase: all / watching / wish / completed / on hold / dropped, search and Bangumi sync
-7. New Cleanup settings: bottom-bar cleanup moved here, plus hide History and Settings; Home keeps a settings shortcut
-8. New Anime settings mirroring Kazumi: playback, danmaku, controls, rules, downloads, appearance, interface, sync, network, update and storage (About excluded)
-9. Update checker rewritten: every startup, update.json mirror, GitHub API/HTML fallback, manual check, mirror download and SHA-256 verification
-10. Note: anime video playback and danmaku rendering are not connected yet; playback/danmaku switches store preferences. Browsing, search, schedule, follow list and Bangumi sync are available.</string>
+    <string name="set_changelog_body">1. Default playback road now prefers directly playable m3u8/mp4 links
+2. Anime detail now has Play, opening the online player
+3. KazumiRules sources: XPath/API anime search, result selection and episode roads
+4. WebView resolves m3u8/mp4 sources; ExoPlayer playback with auto next episode
+5. Player supports switching source, road, quality and episode; quality comes from real video tracks
+6. Rules settings can refresh rules, show count and mark captcha-required sources
+7. Danmaku requires DanDanPlay AppId/Key and is not enabled yet; download/controls/network video options still store preferences
+8. Includes 3.0.1 fixes: follow persistence, instant anime settings refresh and schedule year label
+9. Also: YuefanBox rename, anime home/search/schedule/follow, cleanup and mirror update check</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>

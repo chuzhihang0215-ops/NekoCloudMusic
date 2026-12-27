@@ -36,6 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,8 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.anime.AnimeRule
+import top.aryun.cloudmusic.core.anime.AnimeRuleRepository
 import top.aryun.cloudmusic.core.bangumi.BangumiApi
 import top.aryun.cloudmusic.core.update.UpdateCheckOutcome
 import top.aryun.cloudmusic.core.update.UpdateChecker
@@ -103,7 +106,7 @@ fun BangumiSettingsSection() {
             SettingsGroupCard {
                 SectionIntro(
                     stringResource(R.string.set_sec_bangumi_title),
-                    stringResource(R.string.bangumi_settings_note),
+                    stringResource(R.string.bangumi_settings_playback_note),
                 )
             }
             bangumiPageGroups.forEach { group ->
@@ -286,6 +289,20 @@ private fun RuleSettings() {
     val store = AppGraph.bangumiStore
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     var url by remember { mutableStateOf(store.rulesUrl) }
+    var rules by remember { mutableStateOf<List<AnimeRule>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var nonce by remember { mutableStateOf(0) }
+
+    LaunchedEffect(nonce) {
+        loading = true
+        error = null
+        runCatching { AnimeRuleRepository.load(force = nonce > 0) }
+            .onSuccess { rules = it }
+            .onFailure { error = it.message ?: "规则加载失败" }
+        loading = false
+    }
+
     SettingsGroupCard {
         Column(
             Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
@@ -303,10 +320,65 @@ private fun RuleSettings() {
                 placeholder = { Text(stringResource(R.string.bangumi_settings_rules_url_hint)) },
                 singleLine = true,
             )
-            Button(onClick = {
-                store.rulesUrl = url
-                Toast.makeText(context, context.getString(R.string.bangumi_settings_rules_saved), Toast.LENGTH_SHORT).show()
-            }) { Text(stringResource(R.string.bangumi_settings_rules_save)) }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = {
+                    store.rulesUrl = url
+                    nonce++
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.bangumi_settings_rules_saved),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }) { Text(stringResource(R.string.bangumi_settings_rules_save)) }
+                TextButton(
+                    enabled = !loading,
+                    onClick = { nonce++ },
+                ) { Text(stringResource(R.string.bangumi_settings_rules_refresh)) }
+            }
+            if (loading) {
+                Text(
+                    stringResource(R.string.anime_player_loading_rules),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            error?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            Text(
+                stringResource(R.string.bangumi_settings_rules_count, rules.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            rules.forEach { rule ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        rule.name,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = textColor,
+                    )
+                    if (rule.requiresCaptcha) {
+                        Text(
+                            stringResource(R.string.bangumi_settings_rules_captcha),
+                            Modifier.padding(end = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Text(
+                        "v" + rule.version,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
