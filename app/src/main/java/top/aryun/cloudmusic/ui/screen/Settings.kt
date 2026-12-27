@@ -124,7 +124,6 @@ import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush
-import top.aryun.cloudmusic.ui.theme.liquidGlassCardBrush
 import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.util.applyScreenOrientation
@@ -358,25 +357,14 @@ internal fun SettingsGroupCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (AppTheme.isLiquidGlass) {
-                    Modifier.background(
-                        liquidGlassCardBrush(AppTheme.isDark()),
-                        RoundedCornerShape(26.dp),
-                    )
-                } else Modifier
-            ),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(if (AppTheme.isLiquidGlass) 26.dp else if (AppTheme.isMiuix) 28.dp else 22.dp),
-        color = if (AppTheme.isLiquidGlass) {
-            Color.Transparent
-        } else if (AppTheme.isMiuix) {
+        color = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) {
             MaterialTheme.colorScheme.surface
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
         },
-        shadowElevation = if (AppTheme.isLiquidGlass) 5.dp else if (AppTheme.isMiuix) 0.5.dp else 0.dp,
+        shadowElevation = if (AppTheme.isMiuix) 0.5.dp else if (AppTheme.isLiquidGlass) 2.dp else 0.dp,
         border = if (AppTheme.isLiquidGlass) {
             BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark()))
         } else null,
@@ -537,8 +525,9 @@ private fun SettingsDetail(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f),
+            shape = RoundedCornerShape(if (AppTheme.isLiquidGlass) 24.dp else 22.dp),
+            color = if (AppTheme.isLiquidGlass) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f),
+            border = if (AppTheme.isLiquidGlass) BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark())) else null,
         ) {
             Row(
                 Modifier

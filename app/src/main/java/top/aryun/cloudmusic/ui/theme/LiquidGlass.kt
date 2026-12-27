@@ -21,10 +21,10 @@ val IosOffTrackLight = Color(0x3D787880)
 val IosOffTrackDark = Color(0xFF39393D)
 
 // 半透明表面色：叠在渐变背景上呈现磨砂玻璃质感
-val LiquidGlassLightSurface = Color(0xC8FFFFFF) // 约 78% 不透明度的白玻璃
-val LiquidGlassDarkSurface = Color(0xA626282C)   // 约 65% 不透明度的深色玻璃
-val LiquidGlassLightHigh = Color(0xB8FFFFFF)
-val LiquidGlassDarkHigh = Color(0x8F2C2C2E)
+val LiquidGlassLightSurface = Color(0xF2FFFFFF) // 约 78% 不透明度的白玻璃
+val LiquidGlassDarkSurface = Color(0xF21C1C1E)   // 约 65% 不透明度的深色玻璃
+val LiquidGlassLightHigh = Color(0xF5FFFFFF)
+val LiquidGlassDarkHigh = Color(0xF2222226)
 
 val LiquidGlassLightColors = lightColorScheme(
     primary = IosBlue,

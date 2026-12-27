@@ -56,7 +56,7 @@ fun MiniPlayer(nav: NavController, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clickable { nav.navigate(Routes.PLAYER) },
         color = if (AppTheme.isLiquidGlass) {
-            if (AppTheme.isDark()) androidx.compose.ui.graphics.Color(0x59201F26) else androidx.compose.ui.graphics.Color(0x52FFFFFF)
+            if (AppTheme.isDark()) androidx.compose.ui.graphics.Color(0xF21E2026) else androidx.compose.ui.graphics.Color(0xF2FFFFFF)
         } else MaterialTheme.colorScheme.surfaceContainerHigh,
         border = if (AppTheme.isLiquidGlass) {
             androidx.compose.foundation.BorderStroke(1.dp, top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush(AppTheme.isDark()))

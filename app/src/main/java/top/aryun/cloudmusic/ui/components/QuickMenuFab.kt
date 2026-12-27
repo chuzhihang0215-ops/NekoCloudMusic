@@ -75,8 +75,6 @@ import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.theme.AppTheme
 import top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.roundToInt
 
 private data class QuickFabAction(
@@ -97,7 +95,6 @@ fun QuickMenuFab(
     currentRoute: String?,
     bottomBarHeightPx: Int,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
 ) {
     val store = AppGraph.store
     // 订阅设置修订号：底栏净化开关、悬浮球开关变化时立即重算
@@ -326,19 +323,12 @@ fun QuickMenuFab(
                         },
                     )
                 }
-                .then(
-                    if (AppTheme.isLiquidGlass && hazeState != null) {
-                        Modifier
-                            .clip(CircleShape)
-                            .hazeEffect(state = hazeState, style = liquidGlassHazeStyle())
-                    } else Modifier
-                )
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = { expanded = !expanded })
                 },
             shape = if (AppTheme.isLiquidGlass) CircleShape else if (isMiuix) RoundedCornerShape(20.dp) else CircleShape,
             color = if (AppTheme.isLiquidGlass) {
-                if (AppTheme.isDark()) Color(0x59201F26) else Color(0x4DFFFFFF)
+                if (AppTheme.isDark()) Color(0xF21E2026) else Color(0xF5FFFFFF)
             } else MaterialTheme.colorScheme.primary,
             contentColor = if (AppTheme.isLiquidGlass) {
                 MaterialTheme.colorScheme.primary

@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -45,10 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.aryun.cloudmusic.ui.theme.AppTheme
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import top.aryun.cloudmusic.ui.theme.IosGreen
 import top.aryun.cloudmusic.ui.theme.IosOffTrackDark
 import top.aryun.cloudmusic.ui.theme.IosOffTrackLight
@@ -203,123 +201,131 @@ private fun RowScope.MiuixBottomBarItem(
 }
 
 @Composable
-fun liquidGlassHazeStyle(): HazeStyle {
-    val dark = AppTheme.isDark()
-    return HazeStyle(
-        backgroundColor = Color.Transparent,
-        tints = listOf(
-            HazeTint(
-                color = if (dark) Color(0x3A14161C) else Color(0x47FFFFFF),
-            ),
-        ),
-        blurRadius = 28.dp,
-        noiseFactor = 0.03f,
-    )
-}
-
-/**
- * iOS 26 液态玻璃底部导航：真实背景模糊（Haze）+ 全胶囊玻璃壳 + 弹性滑动液态玻璃透镜指示器。
- */
-@Composable
 fun LiquidGlassBottomBar(
     items: List<StyleNavItem>,
     selectedRoute: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     val dark = AppTheme.isDark()
-    val hazeStyle = liquidGlassHazeStyle()
-    Surface(
-        modifier = modifier.then(
-            if (hazeState != null) {
-                Modifier
-                    .clip(RoundedCornerShape(50))
-                    .hazeEffect(state = hazeState, style = hazeStyle)
-            } else Modifier
-        ),
-        shape = RoundedCornerShape(50),
-        color = if (dark) Color(0x2E1E2026) else Color(0x33FFFFFF),
-        border = BorderStroke(1.dp, liquidGlassBorderBrush(dark)),
-        shadowElevation = 14.dp,
-        tonalElevation = 0.dp,
+    val glassColor = if (dark) Color(0xF21E2026) else Color(0xF5FFFFFF)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(62.dp),
+        Surface(
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(50),
+            color = glassColor,
+            border = BorderStroke(1.dp, liquidGlassBorderBrush(dark)),
+            shadowElevation = 10.dp,
+            tonalElevation = 0.dp,
         ) {
-            val count = items.size.coerceAtLeast(1)
-            val slotWidth = (maxWidth - 16.dp) / count
-            val selectedIndex = items.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
-            val bubbleX by animateDpAsState(
-                targetValue = slotWidth * selectedIndex,
-                animationSpec = spring(dampingRatio = 0.70f, stiffness = 360f),
-                label = "liquidLensX",
-            )
-            if (items.isNotEmpty() && items.any { it.route == selectedRoute }) {
-                Box(
-                    Modifier
-                        .offset(x = bubbleX + 8.dp, y = 8.dp)
-                        .width(slotWidth)
-                        .height(46.dp)
-                        .shadow(elevation = 8.dp, shape = RoundedCornerShape(50), clip = false)
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            Brush.verticalGradient(
-                                if (dark) {
-                                    listOf(Color(0x5CFFFFFF), Color(0x2EFFFFFF))
-                                } else {
-                                    listOf(Color(0xF2FFFFFF), Color(0xA6FFFFFF))
-                                }
-                            )
-                        )
-                        .border(1.dp, liquidGlassBorderBrush(!dark), RoundedCornerShape(50)),
-                )
-            }
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .height(62.dp),
             ) {
-                items.forEach { item ->
-                    val selected = item.route == selectedRoute
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        label = "lgTabColor",
-                    )
+                val count = items.size.coerceAtLeast(1)
+                val slotWidth = (maxWidth - 12.dp) / count
+                val selectedIndex = items.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
+                val bubbleX by animateDpAsState(
+                    targetValue = slotWidth * selectedIndex,
+                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 380f),
+                    label = "liquidLensX",
+                )
+                if (items.isNotEmpty() && items.any { it.route == selectedRoute }) {
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { onSelect(item.route) },
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                        Modifier
+                            .offset(x = bubbleX + 6.dp, y = 9.dp)
+                            .width(slotWidth)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                Brush.linearGradient(
+                                    if (dark) {
+                                        listOf(Color(0x400A84FF), Color(0x2E0A84FF))
+                                    } else {
+                                        listOf(Color(0x29007AFF), Color(0x1A007AFF))
+                                    }
+                                )
+                            )
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(50)),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    items.forEach { item ->
+                        val selected = item.route == selectedRoute
+                        val contentColor by animateColorAsState(
+                            targetValue = if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            label = "lgTabColor",
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { onSelect(item.route) },
+                                ),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = stringResource(item.label),
-                                tint = contentColor,
-                                modifier = Modifier.size(22.dp),
-                            )
-                            Text(
-                                text = stringResource(item.label),
-                                color = contentColor,
-                                fontSize = 10.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = stringResource(item.label),
+                                    tint = contentColor,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                Text(
+                                    text = stringResource(item.label),
+                                    color = contentColor,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
+                }
+            }
+        }
+        if (onSearch != null) {
+            Surface(
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(62.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onSearch,
+                    ),
+                shape = CircleShape,
+                color = glassColor,
+                border = BorderStroke(1.dp, liquidGlassBorderBrush(dark)),
+                shadowElevation = 10.dp,
+                tonalElevation = 0.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = "Search",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
             }
         }
