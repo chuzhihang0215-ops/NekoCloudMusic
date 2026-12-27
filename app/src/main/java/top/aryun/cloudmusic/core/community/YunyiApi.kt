@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit
 object YunyiApi {
     const val BASE = "https://api.y11.top"
     const val ADMIN = "3441991728"
+    const val FIXED_ROOM = "ZakoBox"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(14, TimeUnit.SECONDS)
@@ -175,7 +176,7 @@ object YunyiApi {
         try {
             val u = "yb" + (100_000_000..999_999_999).random().toString()
             val p = randomPass(8)
-            val body = post("userregister.php", mapOf("user" to u, "pass" to p)).trim()
+            val body = post("userregister.php", mapOf("user" to u, "pass" to p, "name" to ("Zako" + (1000..9999).random()))).trim()
             if (body.contains("注册成功")) {
                 ExtPrefs.y11User = u
                 ExtPrefs.y11Pass = p
@@ -277,7 +278,7 @@ object YunyiApi {
         return null to ip
     }
 
-    suspend fun createRoom(chatroom: String, type: String = "all"): CreateRoomResult {
+    suspend fun createRoom(chatroom: String, type: String = "all", enforceIpLimit: Boolean = true): CreateRoomResult {
         val name = chatroom.trim()
         if (name.isEmpty()) return CreateRoomResult(false, "请输入群聊名称")
         if (name.length > 30) return CreateRoomResult(false, "群名不能超过 30 个字")
@@ -290,16 +291,24 @@ object YunyiApi {
                 return CreateRoomResult(false, acc.exceptionOrNull()?.message ?: "请先登录站点账号")
             }
         }
-        val (existing, ip) = ownedRoomOnCurrentIp()
-        if (existing != null) {
-            return CreateRoomResult(
-                false,
-                "每个 IP 仅支持创建一个群聊。当前公网 IP 已创建过群「$existing」，可直接进入聊天。",
-                existing,
-                alreadyOwned = true,
-            )
+        val ip: String
+        val tag: String
+        if (enforceIpLimit) {
+            val (existing, ipGot) = ownedRoomOnCurrentIp()
+            ip = ipGot
+            if (existing != null) {
+                return CreateRoomResult(
+                    false,
+                    "每个 IP 仅支持创建一个群聊。当前公网 IP 已创建过群「$existing」，可直接进入聊天。",
+                    existing,
+                    alreadyOwned = true,
+                )
+            }
+            tag = ipTag(ip)
+        } else {
+            ip = ""
+            tag = ""
         }
-        val tag = ipTag(ip)
         return withContext(Dispatchers.IO) {
             try {
                 val raw = post(
@@ -309,7 +318,7 @@ object YunyiApi {
                         "pass" to ExtPrefs.y11Pass,
                         "chatroom" to name,
                         "type" to if (type == "invite") "invite" else "all",
-                        "folder" to tag,
+                        "folder" to if (enforceIpLimit) tag else "",
                         "max_members" to "200",
                     ),
                 ).trim()
@@ -317,7 +326,7 @@ object YunyiApi {
                 val st = o?.optString("status").orEmpty()
                 val msg = (o?.optString("message") ?: raw).ifBlank { raw }
                 if (st == "success" || (st.isBlank() && okText(msg))) {
-                    if (ip.isNotBlank()) ExtPrefs.recordOwnedRoom(ip, name)
+                    if (enforceIpLimit && ip.isNotBlank()) ExtPrefs.recordOwnedRoom(ip, name)
                     CreateRoomResult(true, msg, name)
                 } else {
                     CreateRoomResult(false, msg)
