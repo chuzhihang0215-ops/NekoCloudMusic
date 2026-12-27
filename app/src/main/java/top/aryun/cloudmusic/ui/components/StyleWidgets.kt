@@ -257,6 +257,7 @@ fun LiquidGlassBottomBar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(62.dp)
                         .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
