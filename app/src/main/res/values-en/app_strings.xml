@@ -41,5 +41,5 @@
     <string name="set_nav_show_fab_desc">Bottom-right by default. Long-press to move; tap to reveal Feed, History and Search.</string>
     <string name="fab_account_manage">Accounts</string>
     <string name="ui_style_liquid_glass">Liquid Glass (iOS)</string>
-    <string name="ui_style_liquid_short">Translucent frosted glass, specular rims & capsules</string>
+    <string name="ui_style_liquid_short">Translucent frosted glass, specular rims &amp; capsules</string>
 </resources>
