@@ -82,7 +82,7 @@ fun BangumiCollectionPane(
             }
         }
         if (filtered.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     stringResource(R.string.bangumi_collection_empty),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -91,7 +91,7 @@ fun BangumiCollectionPane(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns.coerceIn(2, 3)),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = 16.dp, end = 16.dp, top = 8.dp, bottom = 220.dp,
                 ),

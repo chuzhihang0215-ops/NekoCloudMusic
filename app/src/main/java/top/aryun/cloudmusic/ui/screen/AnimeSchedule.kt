@@ -161,7 +161,7 @@ fun AnimeScheduleScreen(nav: NavController) {
             ) {
                 Box {
                     TextButton(onClick = { yearMenu = true }) {
-                        Text(year.toString() + stringResource(R.string.bangumi_schedule_year))
+                        Text(stringResource(R.string.bangumi_schedule_year) + " " + year)
                     }
                     DropdownMenu(expanded = yearMenu, onDismissRequest = { yearMenu = false }) {
                         for (y in (thisYear - 2)..(thisYear + 4)) {

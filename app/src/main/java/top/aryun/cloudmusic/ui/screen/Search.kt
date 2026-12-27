@@ -593,6 +593,9 @@ private fun BangumiSearchContent(
     error: String?,
 ) {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val columns = remember(settingsRev) { store.gridColumns }
+    val showRating = remember(settingsRev) { store.showRating }
     when {
         submitted.isBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.bangumi_search_prompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -612,8 +615,8 @@ private fun BangumiSearchContent(
         }
         else -> BangumiGrid(
             items = results,
-            columns = store.gridColumns,
-            showRating = store.showRating,
+            columns = columns,
+            showRating = showRating,
             onClick = { nav.navigate(Routes.bangumi(it.id)) },
         )
     }

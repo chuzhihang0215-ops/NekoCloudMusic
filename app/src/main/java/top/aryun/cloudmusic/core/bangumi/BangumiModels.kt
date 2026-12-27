@@ -92,9 +92,11 @@ data class BangumiSubject(
             val cover = listOf(
                 image("common"), image("large"), image("medium"),
                 image("small"), image("grid"), json.optString("image"),
+                json.optString("cover"),
             ).firstOrNull { it.startsWith("http") }.orEmpty()
 
             val meta = json.optJSONArray("metaTags") ?: json.optJSONArray("meta_tags")
+                ?: json.optJSONArray("meta_tags_json")
             val metaTags = meta?.let { array ->
                 buildList {
                     for (i in 0 until array.length()) {
@@ -104,7 +106,7 @@ data class BangumiSubject(
                 }
             }.orEmpty()
 
-            val tagArray = json.optJSONArray("tags")
+            val tagArray = json.optJSONArray("tags") ?: json.optJSONArray("tags_json")
             val tags = tagArray?.let { array ->
                 buildList {
                     for (i in 0 until array.length()) {
@@ -146,9 +148,9 @@ data class BangumiSubject(
             }
 
             val rating = json.optJSONObject("rating")
-            val score = rating?.optDouble("score", 0.0) ?: 0.0
-            val rank = rating?.optInt("rank", 0) ?: 0
-            val total = rating?.optInt("total", 0) ?: 0
+            val score = rating?.optDouble("score", 0.0) ?: json.optDouble("rating_score", 0.0)
+            val rank = rating?.optInt("rank", 0) ?: json.optInt("rating_rank", 0)
+            val total = rating?.optInt("total", 0) ?: json.optInt("rating_total", 0)
 
             val collection = json.optJSONObject("collection")
             val collectionWatchers = collection?.let {
@@ -200,7 +202,9 @@ data class BangumiSubject(
                 ratingTotal = total,
                 watchers = json.optInt("watchers", 0).takeIf { it > 0 } ?: collectionWatchers,
                 info = json.optString("info"),
-                infoboxCountry = infoCountry.ifBlank { parseCountryFromInfo(json.optString("info")) },
+                infoboxCountry = infoCountry
+                    .ifBlank { json.optString("infobox_country") }
+                    .ifBlank { parseCountryFromInfo(json.optString("info")) },
             )
         }
 

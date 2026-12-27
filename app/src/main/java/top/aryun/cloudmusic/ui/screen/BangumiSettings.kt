@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import top.aryun.cloudmusic.R
@@ -200,19 +201,22 @@ private fun BangumiNavRow(page: BangumiPage, textColor: Color, onClick: () -> Un
 @Composable
 private fun PlaySettings() {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val autoPlay = remember(settingsRev) { store.autoPlay }
+    val rememberProgress = remember(settingsRev) { store.rememberProgress }
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SwitchRow(
                 title = R.string.bangumi_settings_autoplay,
                 desc = R.string.bangumi_settings_autoplay_desc,
-                checked = store.autoPlay,
+                checked = autoPlay,
                 textColor = textColor,
             ) { store.autoPlay = it }
             SwitchRow(
                 title = R.string.bangumi_settings_remember_progress,
                 desc = R.string.bangumi_settings_remember_progress_desc,
-                checked = store.rememberProgress,
+                checked = rememberProgress,
                 textColor = textColor,
             ) { store.rememberProgress = it }
         }
@@ -222,6 +226,8 @@ private fun PlaySettings() {
 @Composable
 private fun DanmakuSettings() {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val showDanmaku = remember(settingsRev) { store.showDanmaku }
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     var opacity by remember { mutableStateOf(store.danmakuOpacity) }
     SettingsGroupCard {
@@ -229,7 +235,7 @@ private fun DanmakuSettings() {
             SwitchRow(
                 title = R.string.bangumi_settings_show_danmaku,
                 desc = R.string.bangumi_settings_show_danmaku_desc,
-                checked = store.showDanmaku,
+                checked = showDanmaku,
                 textColor = textColor,
             ) { store.showDanmaku = it }
             Text(
@@ -252,19 +258,22 @@ private fun DanmakuSettings() {
 @Composable
 private fun ControlSettings() {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val gestureSeek = remember(settingsRev) { store.gestureSeek }
+    val longPressSpeed = remember(settingsRev) { store.longPressSpeed }
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SwitchRow(
                 title = R.string.bangumi_settings_gesture_seek,
                 desc = R.string.bangumi_settings_gesture_seek_desc,
-                checked = store.gestureSeek,
+                checked = gestureSeek,
                 textColor = textColor,
             ) { store.gestureSeek = it }
             SwitchRow(
                 title = R.string.bangumi_settings_long_press_speed,
                 desc = R.string.bangumi_settings_long_press_speed_desc,
-                checked = store.longPressSpeed,
+                checked = longPressSpeed,
                 textColor = textColor,
             ) { store.longPressSpeed = it }
         }
@@ -305,17 +314,20 @@ private fun RuleSettings() {
 @Composable
 private fun DownloadSettings() {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val wifiOnly = remember(settingsRev) { store.wifiOnlyDownload }
+    val threads = remember(settingsRev) { store.downloadThreads }
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SwitchRow(
                 title = R.string.bangumi_settings_wifi_only,
                 desc = R.string.bangumi_settings_wifi_only_desc,
-                checked = store.wifiOnlyDownload,
+                checked = wifiOnly,
                 textColor = textColor,
             ) { store.wifiOnlyDownload = it }
             Text(
-                stringResource(R.string.bangumi_settings_download_threads) + "：${store.downloadThreads}",
+                stringResource(R.string.bangumi_settings_download_threads) + "：${threads}",
                 Modifier.padding(start = 18.dp, top = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = textColor,
@@ -326,7 +338,7 @@ private fun DownloadSettings() {
             ) {
                 for (n in 1..5) {
                     FilterChip(
-                        selected = store.downloadThreads == n,
+                        selected = threads == n,
                         onClick = { store.downloadThreads = n },
                         label = { Text(n.toString()) },
                     )
@@ -339,13 +351,16 @@ private fun DownloadSettings() {
 @Composable
 private fun AppearanceSettings() {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val showRating = remember(settingsRev) { store.showRating }
+    val gridColumns = remember(settingsRev) { store.gridColumns }
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SwitchRow(
                 title = R.string.bangumi_settings_show_rating,
                 desc = R.string.bangumi_settings_show_rating_desc,
-                checked = store.showRating,
+                checked = showRating,
                 textColor = textColor,
             ) { store.showRating = it }
             Text(
@@ -360,7 +375,7 @@ private fun AppearanceSettings() {
             ) {
                 for (n in 2..3) {
                     FilterChip(
-                        selected = store.gridColumns == n,
+                        selected = gridColumns == n,
                         onClick = { store.gridColumns = n },
                         label = { Text("$n") },
                     )
@@ -373,13 +388,15 @@ private fun AppearanceSettings() {
 @Composable
 private fun InterfaceSettings() {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val openOnStart = remember(settingsRev) { store.openAnimeOnStart }
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SwitchRow(
                 title = R.string.bangumi_settings_open_on_start,
                 desc = R.string.bangumi_settings_open_on_start_desc,
-                checked = store.openAnimeOnStart,
+                checked = openOnStart,
                 textColor = textColor,
             ) { store.openAnimeOnStart = it }
         }
@@ -389,13 +406,15 @@ private fun InterfaceSettings() {
 @Composable
 private fun NetworkSettings() {
     val store = AppGraph.bangumiStore
+    val settingsRev by store.settingsRevision.collectAsStateWithLifecycle()
+    val mirror = remember(settingsRev) { store.mirrorEnabled }
     val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SwitchRow(
                 title = R.string.bangumi_settings_mirror,
                 desc = R.string.bangumi_settings_mirror_desc,
-                checked = store.mirrorEnabled,
+                checked = mirror,
                 textColor = textColor,
             ) { store.mirrorEnabled = it }
         }
