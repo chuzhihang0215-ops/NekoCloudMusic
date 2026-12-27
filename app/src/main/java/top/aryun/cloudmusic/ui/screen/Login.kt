@@ -695,6 +695,18 @@ private fun WebLoginContent(
     var status by remember { mutableStateOf(hint) }
     var done by remember { mutableStateOf(false) }
 
+    fun readCookies(): Map<String, String> {
+        val cm = CookieManager.getInstance()
+        val out = linkedMapOf<String, String>()
+        cookieUrls.forEach { url ->
+            cm.getCookie(url)?.split(";")?.forEach { pair ->
+                val i = pair.indexOf('=')
+                if (i > 0) out[pair.substring(0, i).trim()] = pair.substring(i + 1).trim()
+            }
+        }
+        return out
+    }
+
     Column(Modifier.fillMaxSize()) {
         if (loading) {
             LinearProgressIndicator(
