@@ -21,8 +21,8 @@ val IosOffTrackLight = Color(0x3D787880)
 val IosOffTrackDark = Color(0xFF39393D)
 
 // 半透明表面色：叠在渐变背景上呈现磨砂玻璃质感
-val LiquidGlassLightSurface = Color(0xF2FFFFFF) // 约 78% 不透明度的白玻璃
-val LiquidGlassDarkSurface = Color(0xF21C1C1E)   // 约 65% 不透明度的深色玻璃
+val LiquidGlassLightSurface = Color(0xFAF6FAFF) // 约 78% 不透明度的白玻璃
+val LiquidGlassDarkSurface = Color(0xF522283A)   // 约 65% 不透明度的深色玻璃
 val LiquidGlassLightHigh = Color(0xF5FFFFFF)
 val LiquidGlassDarkHigh = Color(0xF2222226)
 
@@ -130,15 +130,17 @@ fun liquidGlassBorderBrush(dark: Boolean): Brush =
     Brush.linearGradient(
         colors = if (dark) {
             listOf(
-                Color.White.copy(alpha = 0.34f),
-                Color.White.copy(alpha = 0.10f),
-                Color.White.copy(alpha = 0.20f),
+                Color.White.copy(alpha = 0.52f),
+                Color(0xFF64B5FF).copy(alpha = 0.28f),
+                Color(0xFFD1B8FF).copy(alpha = 0.24f),
+                Color.White.copy(alpha = 0.36f),
             )
         } else {
             listOf(
-                Color.White.copy(alpha = 0.90f),
-                Color.White.copy(alpha = 0.32f),
-                Color.White.copy(alpha = 0.68f),
+                Color.White.copy(alpha = 0.98f),
+                Color(0xFF6EC1FF).copy(alpha = 0.58f),
+                Color(0xFFC5B5FF).copy(alpha = 0.45f),
+                Color.White.copy(alpha = 0.88f),
             )
         },
     )

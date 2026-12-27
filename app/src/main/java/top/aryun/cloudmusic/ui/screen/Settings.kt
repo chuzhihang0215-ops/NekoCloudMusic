@@ -366,7 +366,7 @@ internal fun SettingsGroupCard(
         },
         shadowElevation = if (AppTheme.isMiuix) 0.5.dp else if (AppTheme.isLiquidGlass) 2.dp else 0.dp,
         border = if (AppTheme.isLiquidGlass) {
-            BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark()))
+            BorderStroke(1.2.dp, liquidGlassBorderBrush(AppTheme.isDark()))
         } else null,
     ) {
         Column(Modifier.fillMaxWidth(), content = content)

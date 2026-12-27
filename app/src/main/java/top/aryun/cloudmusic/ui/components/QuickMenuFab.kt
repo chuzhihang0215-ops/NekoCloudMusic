@@ -328,17 +328,27 @@ fun QuickMenuFab(
                 },
             shape = if (AppTheme.isLiquidGlass) CircleShape else if (isMiuix) RoundedCornerShape(20.dp) else CircleShape,
             color = if (AppTheme.isLiquidGlass) {
-                if (AppTheme.isDark()) Color(0xF21E2026) else Color(0xF5FFFFFF)
+                if (AppTheme.isDark()) Color(0xF6232838) else Color(0xFCF8FCFF)
             } else MaterialTheme.colorScheme.primary,
             contentColor = if (AppTheme.isLiquidGlass) {
                 MaterialTheme.colorScheme.primary
             } else MaterialTheme.colorScheme.onPrimary,
             border = if (AppTheme.isLiquidGlass) {
-                BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark()))
+                BorderStroke(1.2.dp, liquidGlassBorderBrush(AppTheme.isDark()))
             } else null,
             shadowElevation = if (dragging) 18.dp else if (AppTheme.isLiquidGlass) 12.dp else 8.dp,
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                if (AppTheme.isLiquidGlass) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = 10.dp, start = 14.dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (AppTheme.isDark()) Color.White.copy(alpha = 0.35f) else Color.White)
+                    )
+                }
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.fab_quick_menu_desc),

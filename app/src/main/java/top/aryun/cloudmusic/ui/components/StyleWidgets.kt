@@ -214,12 +214,15 @@ fun LiquidGlassBottomBar(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val accentGlow = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.26f else 0.20f)
         Surface(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .shadow(elevation = 18.dp, shape = RoundedCornerShape(50), ambientColor = accentGlow, spotColor = accentGlow),
             shape = RoundedCornerShape(50),
             color = glassColor,
-            border = BorderStroke(1.dp, liquidGlassBorderBrush(dark)),
-            shadowElevation = 10.dp,
+            border = BorderStroke(1.2.dp, liquidGlassBorderBrush(dark)),
+            shadowElevation = 0.dp,
             tonalElevation = 0.dp,
         ) {
             BoxWithConstraints(
@@ -236,22 +239,30 @@ fun LiquidGlassBottomBar(
                     label = "liquidLensX",
                 )
                 if (items.isNotEmpty() && items.any { it.route == selectedRoute }) {
+                    val lensBorder = Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
+                            Color.White.copy(alpha = 0.95f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                        )
+                    )
                     Box(
                         Modifier
-                            .offset(x = bubbleX + 6.dp, y = 9.dp)
+                            .offset(x = bubbleX + 6.dp, y = 7.dp)
                             .width(slotWidth)
-                            .height(44.dp)
+                            .height(48.dp)
+                            .shadow(elevation = 5.dp, shape = RoundedCornerShape(50), clip = false, ambientColor = accentGlow, spotColor = accentGlow)
                             .clip(RoundedCornerShape(50))
                             .background(
-                                Brush.linearGradient(
+                                Brush.verticalGradient(
                                     if (dark) {
-                                        listOf(Color(0x400A84FF), Color(0x2E0A84FF))
+                                        listOf(Color(0x4D0A84FF), Color(0x380A84FF))
                                     } else {
-                                        listOf(Color(0x29007AFF), Color(0x1A007AFF))
+                                        listOf(Color(0x2E007AFF), Color(0x19007AFF))
                                     }
                                 )
                             )
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(50)),
+                            .border(1.2.dp, lensBorder, RoundedCornerShape(50)),
                     )
                 }
                 Row(
@@ -271,7 +282,7 @@ fun LiquidGlassBottomBar(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
+                                .height(48.dp)
                                 .clip(RoundedCornerShape(50))
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
@@ -304,10 +315,12 @@ fun LiquidGlassBottomBar(
             }
         }
         if (onSearch != null) {
+            val accentGlow = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.26f else 0.20f)
             Surface(
                 modifier = Modifier
                     .padding(start = 12.dp)
                     .size(62.dp)
+                    .shadow(elevation = 18.dp, shape = CircleShape, ambientColor = accentGlow, spotColor = accentGlow)
                     .clip(CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -316,11 +329,19 @@ fun LiquidGlassBottomBar(
                     ),
                 shape = CircleShape,
                 color = glassColor,
-                border = BorderStroke(1.dp, liquidGlassBorderBrush(dark)),
-                shadowElevation = 10.dp,
+                border = BorderStroke(1.2.dp, liquidGlassBorderBrush(dark)),
+                shadowElevation = 0.dp,
                 tonalElevation = 0.dp,
             ) {
                 Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = 12.dp, start = 17.dp)
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (dark) Color.White.copy(alpha = 0.35f) else Color.White)
+                    )
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = "Search",
