@@ -543,6 +543,20 @@ class SessionStore(context: Context) {
             navSettingsRevision.value++
         }
 
+    var hideNavLibrary: Boolean
+        get() = prefs.getBoolean(KEY_HIDE_NAV_LIBRARY, false)
+        set(value) {
+            prefs.edit { putBoolean(KEY_HIDE_NAV_LIBRARY, value) }
+            navSettingsRevision.value++
+        }
+
+    var hideNavSettings: Boolean
+        get() = prefs.getBoolean(KEY_HIDE_NAV_SETTINGS, false)
+        set(value) {
+            prefs.edit { putBoolean(KEY_HIDE_NAV_SETTINGS, value) }
+            navSettingsRevision.value++
+        }
+
     // ---------- 欢迎界面 ----------
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
@@ -1033,6 +1047,8 @@ class SessionStore(context: Context) {
         private const val KEY_HIDE_NAV_HOME = "hide_nav_home"
         private const val KEY_HIDE_NAV_SEARCH = "hide_nav_search"
         private const val KEY_HIDE_NAV_DYNAMIC = "hide_nav_dynamic"
+        private const val KEY_HIDE_NAV_LIBRARY = "hide_nav_library"
+        private const val KEY_HIDE_NAV_SETTINGS = "hide_nav_settings"
         private const val KEY_KUGOU_AUTO_CLAIM_VIP = "kugou_auto_claim_vip"
         private const val KEY_KUGOU_VIP_LAST_RUN_KEY = "kugou_vip_last_run_key"
         private const val KEY_KUGOU_VIP_LAST_STATUS = "kugou_vip_last_status"

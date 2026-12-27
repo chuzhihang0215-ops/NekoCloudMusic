@@ -65,7 +65,7 @@
 
     <!-- ===================== Library.kt (library) ===================== -->
 
-    <string name="lib_title">Library</string>
+    <string name="lib_title">History</string>
     <string name="lib_refresh">Refresh</string>
 
     <!-- Library sub-tabs -->

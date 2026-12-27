@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DynamicFeed
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,9 +79,12 @@ import top.aryun.cloudmusic.ui.components.formatDuration
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.screen.AccountCenterScreen
 import top.aryun.cloudmusic.ui.screen.AlbumScreen
+import top.aryun.cloudmusic.ui.screen.AnimeHomeScreen
+import top.aryun.cloudmusic.ui.screen.AnimeScheduleScreen
 import top.aryun.cloudmusic.ui.screen.AudioEffectsScreen
 import top.aryun.cloudmusic.ui.screen.ArtistScreen
 import top.aryun.cloudmusic.ui.screen.BiliCommentScreen
+import top.aryun.cloudmusic.ui.screen.BangumiDetailScreen
 import top.aryun.cloudmusic.ui.screen.BiliUpScreen
 import top.aryun.cloudmusic.ui.screen.BiliVideoScreen
 import top.aryun.cloudmusic.ui.screen.CommentScreen
@@ -104,6 +110,10 @@ import kotlin.math.roundToInt
 object Routes {
     const val HOME = "home"
     const val SEARCH = "search"
+    const val ANIME = "anime"
+    const val SCHEDULE = "schedule"
+    const val BANGUMI = "bangumi/{id}"
+    fun bangumi(id: Int) = "bangumi/$id"
     const val LIBRARY = "library"
     const val DYNAMICS = "dynamics"
     const val PLAYER = "player"
@@ -167,7 +177,7 @@ object Routes {
     fun comments(mixsongid: String, name: String) = "comments/$mixsongid/${name.encodeURLPath()}"
 }
 
-private val topLevel = setOf(Routes.HOME, Routes.SEARCH, Routes.DYNAMICS, Routes.LIBRARY, Routes.SETTINGS)
+private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.SEARCH, Routes.SCHEDULE, Routes.DYNAMICS, Routes.LIBRARY, Routes.SETTINGS)
 
 /**
  * 顶层 tab（标准 Material 3 NavigationBar）。
@@ -184,9 +194,11 @@ private data class TopTab(
 /** 顶层 tab：贴底 NavigationBar 与宽屏侧边 NavigationRail 共用同一批。 */
 private val topLevelTabs = listOf(
     TopTab(Routes.HOME, R.string.app_tab_home, Icons.Rounded.Home),
+    TopTab(Routes.ANIME, R.string.app_tab_anime, Icons.Rounded.Tv),
     TopTab(Routes.SEARCH, R.string.app_tab_search, Icons.Rounded.Search),
+    TopTab(Routes.SCHEDULE, R.string.app_tab_schedule, Icons.Rounded.CalendarMonth),
     TopTab(Routes.DYNAMICS, R.string.app_tab_dynamics, Icons.Rounded.DynamicFeed),
-    TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.LibraryMusic),
+    TopTab(Routes.LIBRARY, R.string.app_tab_library, Icons.Rounded.History),
     TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
 )
 
@@ -367,11 +379,17 @@ fun App() {
         Routes.HOME -> AppGraph.store.hideNavHome
         Routes.SEARCH -> AppGraph.store.hideNavSearch
         Routes.DYNAMICS -> AppGraph.store.hideNavDynamic
+        Routes.LIBRARY -> AppGraph.store.hideNavLibrary
+        Routes.SETTINGS -> AppGraph.store.hideNavSettings
         else -> false
     }
     val visibleTopTabs = remember(navRevision) { topLevelTabs.filterNot { isTopTabHidden(it.route) } }
     val startDestination = remember {
-        topLevelTabs.firstOrNull { !isTopTabHidden(it.route) }?.route ?: Routes.HOME
+        if (AppGraph.bangumiStore.openAnimeOnStart && !isTopTabHidden(Routes.ANIME)) {
+            Routes.ANIME
+        } else {
+            topLevelTabs.firstOrNull { !isTopTabHidden(it.route) }?.route ?: Routes.HOME
+        }
     }
 
     val backStackEntry by nav.currentBackStackEntryAsState()
@@ -443,6 +461,8 @@ fun App() {
         ) {
             composable(Routes.HOME) { HomeScreen(nav) }
             composable(Routes.SEARCH) { SearchScreen(nav) }
+            composable(Routes.ANIME) { AnimeHomeScreen(nav) }
+            composable(Routes.SCHEDULE) { AnimeScheduleScreen(nav) }
             composable(Routes.DYNAMICS) { DynamicsScreen(nav) }
             composable(Routes.LIBRARY) { LibraryScreen(nav) }
             composable(Routes.KUGOU_CLOUD) { KugouCloudScreen(nav) }
@@ -544,6 +564,15 @@ fun App() {
                 SourceLoginScreen(
                     nav,
                     source = Source.fromId(entry.arguments?.getString("source").orEmpty()),
+                )
+            }
+            composable(
+                route = Routes.BANGUMI,
+                arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            ) { entry ->
+                BangumiDetailScreen(
+                    nav = nav,
+                    id = entry.arguments?.getInt("id") ?: 0,
                 )
             }
             composable(Routes.SETTINGS) { SettingsScreen(nav) }

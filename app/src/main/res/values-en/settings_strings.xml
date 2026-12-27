@@ -70,7 +70,7 @@
 
     <!-- Hook: Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">After installing, enable CloudMusic in LSPosed and add the System Settings scope, then reopen System Settings to see the entry</string>
+    <string name="set_hook_xposed_desc">After installing, enable YuefanBox in LSPosed and add the System Settings scope, then reopen System Settings to see the entry</string>
     <string name="set_hook_recommended_app">Suggested app: %1$s</string>
 
     <!-- Section: about -->
@@ -248,15 +248,19 @@
     <string name="set_about_license_value">Based on the reference project NeriPlayer (GPLv3); the original copyright notice is retained</string>
 
     <!-- About: website link and what changed (popped once per visit) -->
-    <string name="set_about_site">CloudMusic website</string>
+    <string name="set_about_site">YuefanBox website</string>
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. Settings → About now has Check for updates: manually query GitHub Releases and show up-to-date, failed or found a new version
-2. Automatic checks still run silently after startup; manual checks bypass the reminder switch and 12-hour throttle
-3. Library now has a Kuwo Music tab showing My playlists and Likes; playlists open and play normally
-4. Falls back to recommended playlists when Kuwo is signed out or the playlist request fails
-5. Recognizes websid sessions written by Kuwo web WeChat login</string>
+    <string name="set_changelog_body">1. Renamed to YuefanBox across welcome, About, update prompts and APK name
+2. New Anime tab: Popular plus Slice of life, Original, School, Comedy, Fantasy, Yuri, Romance, Mystery, Action, Harem, Mecha, Drama, Idol, Healing and Isekai
+3. Search now has an Anime source with rectangular named result cards and a detail page
+4. New Schedule tab: today / all dates / weekday, year and seasons, popularity order; entries show episodes, type and country
+5. Library is now History, with a Follow tab between Local and NetEase: all / watching / wish / completed / on hold / dropped, search and Bangumi sync
+6. New Cleanup settings: bottom-bar cleanup moved here, plus hide History and Settings; Home keeps a settings shortcut
+7. New Anime settings mirroring Kazumi: playback, danmaku, controls, rules, downloads, appearance, interface, sync, network, update and storage (About excluded)
+8. Update checker rewritten: every startup, update.json mirror, GitHub API/HTML fallback, manual check, mirror download and SHA-256 verification
+9. Note: anime video playback and danmaku rendering are not connected yet; playback/danmaku switches store preferences. Browsing, search, schedule, follow list and Bangumi sync are available.</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>

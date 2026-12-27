@@ -72,6 +72,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
+import top.aryun.cloudmusic.core.bangumi.BangumiApi
+import top.aryun.cloudmusic.core.bangumi.BangumiSubject
 import top.aryun.cloudmusic.core.model.Album
 import top.aryun.cloudmusic.core.model.Artist
 import top.aryun.cloudmusic.core.model.Playlist
@@ -135,6 +137,7 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     var query by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf("") }
     var allSources by rememberSaveable { mutableStateOf(true) }
+    var bangumiMode by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf(Source.NETEASE) }
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, catalogTabs.size - 1)) }
 
@@ -147,6 +150,9 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     var albums by remember { mutableStateOf<List<Album>>(emptyList()) }
     var suggests by remember { mutableStateOf<List<String>>(emptyList()) }
     var hotWords by remember { mutableStateOf<List<String>>(emptyList()) }
+    var bangumiResults by remember { mutableStateOf<List<BangumiSubject>>(emptyList()) }
+    var bangumiLoading by remember { mutableStateOf(false) }
+    var bangumiError by remember { mutableStateOf<String?>(null) }
     // 搜索历史：进页面读一次，之后每次提交 / 删除都重读（存 SessionStore，跨启动保留）
     var history by remember { mutableStateOf(AppGraph.store.searchHistory()) }
     var searching by remember { mutableStateOf(false) }
@@ -164,9 +170,9 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
         }
     }
 
-    LaunchedEffect(query, allSources, source) {
+    LaunchedEffect(query, allSources, source, bangumiMode) {
         suggests = emptyList()
-        if (!(allSources || source == Source.NETEASE)) return@LaunchedEffect
+        if (bangumiMode || !(allSources || source == Source.NETEASE)) return@LaunchedEffect
         if (query.isBlank() || query == submitted) return@LaunchedEffect
         kotlinx.coroutines.delay(250)
         if (query.isNotBlank() && query != submitted) {
@@ -183,7 +189,8 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
     //     协程会一直等它，而界面上网易云/酷狗/B 站明明早就搜完了。
     //  2. 到达即渲染。原本要等所有源全部回来才整体刷新，等于让快的等慢的；
     //     现在每个源一回来就并进 songsBySource，快的先显示。
-    LaunchedEffect(submitted) {
+    LaunchedEffect(submitted, bangumiMode) {
+        if (bangumiMode) return@LaunchedEffect
         songsBySource = emptyMap()
         sourceErrors = emptyMap()
         if (submitted.isBlank()) return@LaunchedEffect
@@ -231,11 +238,25 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
         }
     }
 
+    LaunchedEffect(submitted, bangumiMode) {
+        bangumiResults = emptyList()
+        bangumiError = null
+        if (!bangumiMode || submitted.isBlank()) {
+            bangumiLoading = false
+            return@LaunchedEffect
+        }
+        bangumiLoading = true
+        runCatching { BangumiApi.search(keyword = submitted, limit = 40) }
+            .onSuccess { bangumiResults = it }
+            .onFailure { bangumiError = it.message ?: context.getString(R.string.srch_fail) }
+        bangumiLoading = false
+    }
+
     // 网易云的歌单/歌手/专辑分类结果：切到对应页签才拉
-    LaunchedEffect(submitted, tab) {
+    LaunchedEffect(submitted, tab, bangumiMode) {
         playlists = emptyList(); artists = emptyList(); albums = emptyList()
         error = null
-        if (submitted.isBlank() || tab == 0 || allSources || source != Source.NETEASE) return@LaunchedEffect
+        if (bangumiMode || submitted.isBlank() || tab == 0 || allSources || source != Source.NETEASE) return@LaunchedEffect
         searching = true
         runCatching {
             when (tab) {
@@ -260,6 +281,7 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
 
     /** 进入单源视图：只看某个源的完整结果。 */
     fun focus(s: Source) {
+        bangumiMode = false
         allSources = false
         source = s
         tab = 0
@@ -271,7 +293,13 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.srch_hint)) },
+                    placeholder = {
+                        Text(
+                            stringResource(
+                                if (bangumiMode) R.string.bangumi_search_hint else R.string.srch_hint,
+                            ),
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -307,19 +335,41 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilterChip(
-                selected = allSources,
-                onClick = { allSources = true; tab = 0 },
+                selected = allSources && !bangumiMode,
+                onClick = {
+                    bangumiMode = false
+                    allSources = true
+                    tab = 0
+                },
                 label = { Text(stringResource(R.string.srch_all_sources)) },
+            )
+            FilterChip(
+                selected = bangumiMode,
+                onClick = {
+                    bangumiMode = true
+                    allSources = false
+                    tab = 0
+                },
+                label = { Text(stringResource(R.string.bangumi_search_source)) },
             )
             Source.online.forEach { s ->
                 FilterChip(
-                    selected = !allSources && source == s,
+                    selected = !bangumiMode && !allSources && source == s,
                     onClick = { focus(s) },
                     label = { Text(s.labelText()) },
                 )
             }
         }
 
+        if (bangumiMode) {
+            BangumiSearchContent(
+                nav = nav,
+                submitted = submitted,
+                results = bangumiResults,
+                loading = bangumiLoading,
+                error = bangumiError,
+            )
+        } else {
         // 已提交且未改动关键词 → 展示结果；否则展示热搜/猜你想搜
         val browsing = submitted.isEmpty() || query != submitted
         if (browsing) {
@@ -530,6 +580,42 @@ fun SearchScreen(nav: NavController, initialTab: Int = 0) {
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun BangumiSearchContent(
+    nav: NavController,
+    submitted: String,
+    results: List<BangumiSubject>,
+    loading: Boolean,
+    error: String?,
+) {
+    val store = AppGraph.bangumiStore
+    when {
+        submitted.isBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.bangumi_search_prompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        loading && results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        error != null && results.isEmpty() -> Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(stringResource(R.string.bangumi_error, error), color = MaterialTheme.colorScheme.error)
+        }
+        results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.bangumi_search_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        else -> BangumiGrid(
+            items = results,
+            columns = store.gridColumns,
+            showRating = store.showRating,
+            onClick = { nav.navigate(Routes.bangumi(it.id)) },
+        )
     }
 }
 

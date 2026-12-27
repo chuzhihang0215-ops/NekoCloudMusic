@@ -4,7 +4,7 @@
     <!-- 底部/侧边导航 tab -->
     <string name="app_tab_home">ホーム</string>
     <string name="app_tab_search">検索</string>
-    <string name="app_tab_library">ライブラリ</string>
+    <string name="app_tab_library">履歴</string>
     <string name="app_tab_settings">設定</string>
 
     <!-- 一起听深链邀请弹窗 -->

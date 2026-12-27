@@ -70,7 +70,7 @@
 
     <!-- Hook：Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">インストール後、LSPosed のモジュール一覧で「CloudMusic」を有効化し、システム設定をスコープに追加すると、設定を開き直したときに入口が表示されます</string>
+    <string name="set_hook_xposed_desc">インストール後、LSPosed のモジュール一覧で「YuefanBox」を有効化し、システム設定をスコープに追加すると、設定を開き直したときに入口が表示されます</string>
     <string name="set_hook_recommended_app">推奨アプリ：%1$s</string>
 
     <!-- 设置节：关于 -->
@@ -248,15 +248,19 @@
     <string name="set_about_license_value">参考プロジェクト NeriPlayer（GPLv3）に基づき、元の著作権表示を保持しています</string>
 
     <!-- 情報：公式サイトのリンクと更新内容（入るたびに表示） -->
-    <string name="set_about_site">CloudMusicウェブサイト</string>
+    <string name="set_about_site">YuefanBox ウェブサイト</string>
     <string name="set_changelog_title">このバージョンの更新内容</string>
     <string name="set_changelog_version">バージョン %1$s</string>
     <string name="set_changelog_ok">わかりました</string>
-    <string name="set_changelog_body">1. 設定 → このアプリについてに「アップデートを確認」を追加：GitHub Releases を手動確認し、最新・失敗・新バージョン発見を表示
-2. 起動後の自動確認は引き続き静かに実行。手動確認は通知スイッチと 12 時間制限を無視
-3. ライブラリに Kuwo タブを追加：「マイプレイリスト」と「いいね」を表示し、詳細から再生可能
-4. Kuwo 未ログインまたはプレイリスト取得失敗時はおすすめプレイリストを表示
-5. Kuwo ウェブ版の WeChat ログインが書き込む websid セッションに対応</string>
+    <string name="set_changelog_body">1. アプリ名を YuefanBox に変更（ようこそ画面、このアプリについて、更新通知、APK 名）
+2. ホームに「アニメ」を追加：人気、日常、オリジナル、学園、コメディ、ファンタジー、百合、恋愛、ミステリー、熱血、ハーレム、ロボット、ドラマ、アイドル、癒し、異世界
+3. 検索に「アニメ」ソースを追加。名前付きの長方形カードで表示し、詳細画面へ遷移
+4. 「番組表」を追加：今日 / すべての日付 / 曜日、年と春夏秋冬、人気順。話数、種類、国・地域を表示
+5. ライブラリを「履歴」に改名。ローカルと NetEase の間に「追番」を追加：すべて / 視聴中 / 見たい / 視聴済み / 保留 / 断念、検索と Bangumi 同期
+6. 「クリーンアップ」設定を追加：ボトムバー整理を移動し、履歴と設定を非表示に可能。ホームに設定入口を残す
+7. 「アニメ設定」を追加：Kazumi の分類に沿って再生、コメント、操作、ルール、ダウンロード、外観、画面、同期、ネットワーク、更新、ストレージ（このアプリについてを除く）
+8. 更新チェックを刷新：起動ごと、update.json ミラー、GitHub API/HTML フォールバック、手動確認、ミラー DL、SHA-256 検証
+9. 注意：アニメ動画再生とコメント描画エンジンは未接続で、設定は保存のみ。閲覧、検索、番組表、追番、Bangumi 同期は利用可能</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">リンクを開けるアプリが見つかりません</string>

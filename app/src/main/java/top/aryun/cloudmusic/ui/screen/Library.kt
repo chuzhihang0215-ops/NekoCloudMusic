@@ -77,6 +77,7 @@ import top.aryun.cloudmusic.core.model.Song
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliApi
 import top.aryun.cloudmusic.core.net.KugouApi
+import top.aryun.cloudmusic.core.bangumi.BangumiCollectionEntry
 import top.aryun.cloudmusic.core.net.KuwoApi
 import top.aryun.cloudmusic.core.net.NeteaseApi
 import top.aryun.cloudmusic.core.net.QQApi
@@ -127,7 +128,11 @@ fun LibraryScreen(nav: NavController) {
     var kuwoRecommended by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var kuwoTip by remember { mutableStateOf<String?>(null) }
     var youtubePlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var bangumiCollections by remember { mutableStateOf<List<BangumiCollectionEntry>>(emptyList()) }
+    var bangumiFilter by remember { mutableStateOf(0) }
+    var bangumiQuery by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
+    val bangumiRev by AppGraph.bangumiStore.revision.collectAsStateWithLifecycle()
 
     /**
      * 重新核对本地音频索引：文件已被淘汰的条目从索引里剔掉。
@@ -376,10 +381,11 @@ fun LibraryScreen(nav: NavController) {
         }
     }
 
-    LaunchedEffect(tab, refreshKey) {
+    LaunchedEffect(tab, refreshKey, bangumiRev) {
         when (tab) {
             LibraryTab.RECENT -> recent = store.readRecentSongs()
             LibraryTab.LOCAL -> refreshLocal()
+            LibraryTab.BANGUMI -> bangumiCollections = AppGraph.bangumiStore.collectionEntries()
             else -> loadSource()
         }
     }
@@ -512,6 +518,15 @@ fun LibraryScreen(nav: NavController) {
                     }
                     refreshLocal()
                 },
+            )
+
+            LibraryTab.BANGUMI -> BangumiCollectionPane(
+                entries = bangumiCollections,
+                filter = bangumiFilter,
+                query = bangumiQuery,
+                onFilter = { bangumiFilter = it },
+                onQuery = { bangumiQuery = it },
+                onClick = { nav.navigate(Routes.bangumi(it.subject.id)) },
             )
 
             LibraryTab.NETEASE -> SourcePane(
@@ -700,6 +715,7 @@ private const val MAX_DOWNLOAD_PARALLEL = 3
 private enum class LibraryTab(@StringRes val label: Int) {
     RECENT(R.string.lib_tab_recent),
     LOCAL(R.string.lib_tab_local),
+    BANGUMI(R.string.lib_tab_bangumi),
     NETEASE(R.string.lib_tab_netease),
     KUGOU(R.string.lib_tab_kugou),
     BILIBILI(R.string.lib_tab_bili),

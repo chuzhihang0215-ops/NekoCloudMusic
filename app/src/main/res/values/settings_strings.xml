@@ -73,7 +73,7 @@
 
     <!-- Hook：Xposed -->
     <string name="set_hook_xposed_title">Xposed</string>
-    <string name="set_hook_xposed_desc">装好后到 LSPosed 模块列表勾选「CloudMusic」并添加系统设置作用域，重新打开系统设置即可看到入口</string>
+    <string name="set_hook_xposed_desc">装好后到 LSPosed 模块列表勾选「YuefanBox」并添加系统设置作用域，重新打开系统设置即可看到入口</string>
     <string name="set_hook_recommended_app">推荐应用：%1$s</string>
 
     <!-- 设置节：关于 -->
@@ -251,15 +251,19 @@
     <string name="set_about_license_value">参考项目 NeriPlayer（GPLv3），保留原版权声明</string>
 
     <!-- 关于：官网外链与版本更新说明（每次进「关于」都弹一次） -->
-    <string name="set_about_site">CloudMusic网站</string>
+    <string name="set_about_site">YuefanBox 网站</string>
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. 设置 → 关于新增「检查更新」：手动检查 GitHub Releases，显示已是最新、检查失败或发现新版本
-2. 自动检查继续在启动后静默运行；手动检查不受「新版本提醒」开关和 12 小时间隔限制，发现新版本时弹窗
-3. 曲库新增酷我音乐标签：展示「我的歌单」和「我喜欢」，歌单可进入详情并播放
-4. 酷我未登录或歌单获取失败时自动展示推荐歌单
-5. 兼容酷我网页版微信登录写入的 websid 会话</string>
+    <string name="set_changelog_body">1. 应用更名为 YuefanBox，欢迎页、关于、更新提示与 APK 文件名同步更新
+2. 首页新增「番剧」：热门番剧、日常、原创、校园、搞笑、奇幻、百合、恋爱、悬疑、热血、后宫、机战、情感、偶像、治愈、异世界
+3. 搜索新增「番剧」源，结果以带名称的长方形卡片展示；可进入番剧详情
+4. 新增「时间表」：今天 / 全部日期 / 星期、年份与春夏秋冬、热度优先，条目显示集数、类型与国家/地区
+5. 曲库更名历史，在本地与网易云之间新增「追番」：全部 / 在看 / 想看 / 看过 / 搁置 / 抛弃，支持搜索与 Bangumi 同步
+6. 设置新增「净化」：底栏净化迁移到此，可隐藏历史与设置；首页保留设置入口防止无法恢复
+7. 设置新增「番剧设置」，按 Kazumi 分组移植播放、弹幕、操作、规则、下载、外观、界面、同步、网络、更新、存储（不含关于）
+8. 更新检查重做：每次启动检查、update.json 镜像、GitHub API/网页兜底、手动检查、镜像下载与 SHA-256 校验
+9. 说明：番剧播放与弹幕渲染引擎尚未接入，相关设置先保存偏好；当前可用番剧浏览、搜索、时间表、追番与 Bangumi 同步</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

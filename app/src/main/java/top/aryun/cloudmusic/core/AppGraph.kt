@@ -2,6 +2,7 @@ package top.aryun.cloudmusic.core
 
 import android.content.Context
 import okhttp3.OkHttpClient
+import top.aryun.cloudmusic.core.bangumi.BangumiStore
 import top.aryun.cloudmusic.core.data.SessionStore
 import top.aryun.cloudmusic.core.model.Source
 import top.aryun.cloudmusic.core.net.BiliClient
@@ -36,6 +37,10 @@ object AppGraph {
     lateinit var bilibili: BiliClient
         private set
 
+    /** 番剧追番与番剧设置。 */
+    lateinit var bangumiStore: BangumiStore
+        private set
+
     /** 一起听本地偏好（服务端地址、昵称、身份 UUID、房间默认设置）。 */
     lateinit var listenTogetherPrefs: ListenTogetherPrefs
         private set
@@ -61,6 +66,7 @@ object AppGraph {
         val app = context.applicationContext
         applicationContext = app
         store = SessionStore(app)
+        bangumiStore = BangumiStore(app)
         netease = NeteaseClient().apply { setPersistedCookies(store.neteaseCookieMap()) }
         kugou = KugouClient(app).apply { seed(store.cookieMap(Source.KUGOU)) }
         bilibili = BiliClient().apply { seed(store.cookieMap(Source.BILIBILI)) }

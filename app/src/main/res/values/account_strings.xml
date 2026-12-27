@@ -75,7 +75,7 @@
 
     <!-- ===================== Library.kt（曲库） ===================== -->
 
-    <string name="lib_title">曲库</string>
+    <string name="lib_title">历史</string>
     <string name="lib_refresh">刷新</string>
 
     <!-- 曲库子标签 -->

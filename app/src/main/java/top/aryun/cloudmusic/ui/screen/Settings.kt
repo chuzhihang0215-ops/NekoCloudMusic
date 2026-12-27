@@ -40,6 +40,8 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Extension
@@ -227,6 +229,8 @@ private enum class SettingSection(
         Icons.AutoMirrored.Outlined.PlaylistPlay,
     ),
     LYRICS(R.string.set_sec_lyrics_title, R.string.set_sec_lyrics_desc, Icons.Outlined.Subtitles),
+    BANGUMI(R.string.set_sec_bangumi_title, R.string.set_sec_bangumi_desc, Icons.Filled.Tv),
+    CLEANUP(R.string.set_sec_cleanup_title, R.string.set_sec_cleanup_desc, Icons.Filled.FilterAlt),
     CACHE(R.string.set_sec_cache_title, R.string.set_sec_cache_desc, Icons.Outlined.Storage),
     LISTEN_TOGETHER(
         R.string.set_sec_listen_together_title,
@@ -241,6 +245,7 @@ private enum class SettingSection(
 private val settingsGroups = listOf(
     listOf(SettingSection.ACCOUNTS, SettingSection.THEME),
     listOf(SettingSection.QUALITY, SettingSection.PLAYBACK, SettingSection.LYRICS),
+    listOf(SettingSection.BANGUMI, SettingSection.CLEANUP),
     listOf(SettingSection.CACHE, SettingSection.LISTEN_TOGETHER, SettingSection.HOOK, SettingSection.ABOUT),
 )
 
@@ -248,6 +253,7 @@ private val settingsGroups = listOf(
 private val settingsGroupTitles = listOf(
     R.string.set_group_accounts,
     R.string.set_group_playback,
+    R.string.set_group_bangumi,
     R.string.set_group_other,
 )
 
@@ -321,7 +327,7 @@ private fun SettingsTitleBar(textColor: Color, title: String) {
 
 /** 分组卡片：圆角容器里若干行，行间分隔线缩进到文字起点。 */
 @Composable
-private fun SettingsGroupCard(
+internal fun SettingsGroupCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -347,7 +353,7 @@ private fun GroupTitle(text: String) {
 
 /** 区块引导标题：标题 + 一行说明，同为 primary 色。 */
 @Composable
-private fun SectionIntro(title: String, desc: String? = null) {
+internal fun SectionIntro(title: String, desc: String? = null) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -366,7 +372,7 @@ private fun SectionIntro(title: String, desc: String? = null) {
 }
 
 @Composable
-private fun GroupDivider() {
+internal fun GroupDivider() {
     HorizontalDivider(
         Modifier.padding(start = 74.dp, end = 16.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
@@ -475,6 +481,8 @@ private fun SettingsDetail(
                 SettingSection.QUALITY -> QualitySection(nav)
                 SettingSection.PLAYBACK -> PlaybackSection()
                 SettingSection.LYRICS -> LyricsSection()
+                SettingSection.BANGUMI -> BangumiSettingsSection()
+                SettingSection.CLEANUP -> CleanupSection()
                 SettingSection.CACHE -> CacheSection()
                 SettingSection.LISTEN_TOGETHER -> ListenTogetherSection(nav)
                 SettingSection.HOOK -> HookSection()
@@ -673,10 +681,18 @@ private fun ThemeSection() {
         }
     }
 
-    // 底栏净化：与主题同页，开关即时生效；App 根会监听 navSettingsRevision 重排底栏。
+}
+
+@Composable
+private fun CleanupSection() {
+    val store = AppGraph.store
+    val textColor = if (AppTheme.isDark()) Color.White else Color.Black
     var hideHome by remember { mutableStateOf(store.hideNavHome) }
     var hideSearch by remember { mutableStateOf(store.hideNavSearch) }
     var hideDynamic by remember { mutableStateOf(store.hideNavDynamic) }
+    var hideLibrary by remember { mutableStateOf(store.hideNavLibrary) }
+    var hideSettings by remember { mutableStateOf(store.hideNavSettings) }
+
     SettingsGroupCard {
         Column(Modifier.padding(vertical = 6.dp)) {
             SectionIntro(
@@ -709,6 +725,24 @@ private fun ThemeSection() {
             ) {
                 hideDynamic = it
                 store.hideNavDynamic = it
+            }
+            SwitchRow(
+                title = R.string.set_nav_hide_library,
+                desc = R.string.set_nav_hide_library_desc,
+                checked = hideLibrary,
+                textColor = textColor,
+            ) {
+                hideLibrary = it
+                store.hideNavLibrary = it
+            }
+            SwitchRow(
+                title = R.string.set_nav_hide_settings,
+                desc = R.string.set_nav_hide_settings_desc,
+                checked = hideSettings,
+                textColor = textColor,
+            ) {
+                hideSettings = it
+                store.hideNavSettings = it
             }
         }
     }
@@ -2125,7 +2159,7 @@ private fun openInBrowser(context: Context, url: String) {
 // ==================== 通用小部件 ====================
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     @StringRes title: Int,
     @StringRes desc: Int,
     checked: Boolean,

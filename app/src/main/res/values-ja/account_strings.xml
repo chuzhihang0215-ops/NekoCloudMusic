@@ -65,7 +65,7 @@
 
     <!-- ===================== Library.kt（曲库） ===================== -->
 
-    <string name="lib_title">ライブラリ</string>
+    <string name="lib_title">履歴</string>
     <string name="lib_refresh">更新</string>
 
     <!-- 曲库子标签 -->
