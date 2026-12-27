@@ -492,7 +492,8 @@ fun NovelBookDetailScreen(nav: NavController, bookId: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovelReaderScreen(nav: NavController, bookId: String, startIndex: Int) {
-    var night by remember { mutableStateOf(AppTheme.isDark()) }
+    val defaultNight = AppTheme.isDark()
+    var night by remember { mutableStateOf(defaultNight) }
     var fontSize by remember { mutableFloatStateOf(19f) }
     var bookTitle by remember { mutableStateOf("") }
     var bookCover by remember { mutableStateOf("") }
