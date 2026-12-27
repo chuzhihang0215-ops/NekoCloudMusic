@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Opacity
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Palette
@@ -65,6 +67,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -120,6 +123,7 @@ import top.aryun.cloudmusic.ui.components.AppSwitch
 import top.aryun.cloudmusic.ui.components.UpdateDialog
 import top.aryun.cloudmusic.ui.components.minutesLabel
 import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush
 import top.aryun.cloudmusic.util.AppLocale
 import top.aryun.cloudmusic.util.NPLogger
 import top.aryun.cloudmusic.util.applyScreenOrientation
@@ -337,10 +341,10 @@ private fun SettingsTitleBar(textColor: Color, title: String) {
     Text(
         title,
         Modifier.padding(
-            horizontal = if (AppTheme.isMiuix) 22.dp else 16.dp,
-            vertical = if (AppTheme.isMiuix) 16.dp else 10.dp,
+            horizontal = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 22.dp else 16.dp,
+            vertical = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 16.dp else 10.dp,
         ),
-        style = if (AppTheme.isMiuix) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
+        style = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
         color = textColor,
     )
@@ -354,13 +358,16 @@ internal fun SettingsGroupCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (AppTheme.isMiuix) 28.dp else 22.dp),
-        color = if (AppTheme.isMiuix) {
+        shape = RoundedCornerShape(if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 28.dp else 22.dp),
+        color = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) {
             MaterialTheme.colorScheme.surface
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
         },
         shadowElevation = if (AppTheme.isMiuix) 0.5.dp else 0.dp,
+        border = if (AppTheme.isLiquidGlass) {
+            BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark()))
+        } else null,
     ) {
         Column(Modifier.fillMaxWidth(), content = content)
     }
@@ -372,20 +379,20 @@ private fun GroupTitle(text: String) {
     Text(
         text,
         Modifier.padding(
-            start = if (AppTheme.isMiuix) 26.dp else 22.dp,
-            top = if (AppTheme.isMiuix) 14.dp else 10.dp,
+            start = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 26.dp else 22.dp,
+            top = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 14.dp else 10.dp,
             end = 16.dp,
             bottom = 6.dp,
         ),
         style = MaterialTheme.typography.titleSmall,
-        color = if (AppTheme.isMiuix) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+        color = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
     )
 }
 
 /** 区块引导标题：标题 + 一行说明。 */
 @Composable
 internal fun SectionIntro(title: String, desc: String? = null) {
-    val introColor = if (AppTheme.isMiuix) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+    val introColor = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
     Column(
         Modifier
             .fillMaxWidth()
@@ -406,9 +413,9 @@ internal fun SectionIntro(title: String, desc: String? = null) {
 @Composable
 internal fun GroupDivider() {
     HorizontalDivider(
-        Modifier.padding(start = if (AppTheme.isMiuix) 24.dp else 74.dp, end = if (AppTheme.isMiuix) 24.dp else 16.dp),
-        thickness = if (AppTheme.isMiuix) 0.5.dp else 1.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (AppTheme.isMiuix) 0.9f else 0.5f),
+        Modifier.padding(start = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 24.dp else 74.dp, end = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 24.dp else 16.dp),
+        thickness = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 0.5.dp else 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 0.9f else 0.5f),
     )
 }
 
@@ -428,13 +435,13 @@ private fun SettingsNavRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = if (AppTheme.isMiuix) 70.dp else 76.dp)
+            .heightIn(min = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 70.dp else 76.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (AppTheme.isMiuix) {
+        if (AppTheme.isMiuix || AppTheme.isLiquidGlass) {
             Box(
                 Modifier
                     .size(36.dp)
@@ -578,29 +585,34 @@ private fun ThemeSection() {
                 stringResource(R.string.ui_style_title),
                 stringResource(R.string.ui_style_desc),
             )
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                UiStyleCard(
+                UiStyleOptionRow(
                     title = stringResource(R.string.ui_style_miuix),
                     desc = stringResource(R.string.ui_style_miuix_short),
                     icon = Icons.Outlined.PhoneAndroid,
                     selected = AppTheme.uiStyle == AppTheme.STYLE_MIUIX,
                     onClick = { AppTheme.applyUiStyle(AppTheme.STYLE_MIUIX) },
-                    modifier = Modifier.weight(1f),
                 )
-                UiStyleCard(
+                UiStyleOptionRow(
                     title = stringResource(R.string.ui_style_material),
                     desc = stringResource(R.string.ui_style_material_short),
                     icon = Icons.Outlined.Widgets,
                     selected = AppTheme.uiStyle == AppTheme.STYLE_MATERIAL,
                     onClick = { AppTheme.applyUiStyle(AppTheme.STYLE_MATERIAL) },
-                    modifier = Modifier.weight(1f),
                 )
-            }
+                UiStyleOptionRow(
+                    title = stringResource(R.string.ui_style_liquid_glass),
+                    desc = stringResource(R.string.ui_style_liquid_short),
+                    icon = Icons.Outlined.Opacity,
+                    selected = AppTheme.uiStyle == AppTheme.STYLE_LIQUID_GLASS,
+                    onClick = { AppTheme.applyUiStyle(AppTheme.STYLE_LIQUID_GLASS) },
+                )
+            )
         }
     }
 
@@ -883,48 +895,55 @@ private fun ThemeSection() {
 }
 
 @Composable
-private fun UiStyleCard(
+private fun UiStyleOptionRow(
     title: String,
     desc: String,
     icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    val bgColor = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (AppTheme.isMiuix) 0.75f else 0.5f)
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    val borderColor = when {
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+        AppTheme.isLiquidGlass -> MaterialTheme.colorScheme.outlineVariant
+        else -> MaterialTheme.colorScheme.outlineVariant
     }
-    Column(
-        modifier = modifier
+    val bgColor = when {
+        selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (AppTheme.isLiquidGlass) 0.75f else 0.5f)
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (AppTheme.isLiquidGlass) 0.45f else 0.55f)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(bgColor)
-            .border(1.5.dp, borderColor, RoundedCornerShape(20.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
             icon,
             contentDescription = null,
             tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(26.dp),
         )
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            desc,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                desc,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        RadioButton(selected = selected, onClick = onClick)
     }
 }
 
@@ -2426,7 +2445,7 @@ internal fun SwitchRow(
         Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 18.dp, vertical = if (AppTheme.isMiuix) 10.dp else 6.dp),
+            .padding(horizontal = 18.dp, vertical = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

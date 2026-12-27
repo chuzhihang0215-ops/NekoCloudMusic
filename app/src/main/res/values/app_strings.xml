@@ -34,7 +34,7 @@
     <string name="app_durmath_cancel">取消播放</string>
     <string name="app_tab_dynamics">动态</string>
     <string name="ui_style_title">界面风格</string>
-    <string name="ui_style_desc">切换 Miuix 与 Material 两套界面风格，立即全局生效</string>
+    <string name="ui_style_desc">支持 Miuix、Material、苹果液态玻璃三种界面风格，立即全局生效</string>
     <string name="ui_style_miuix">Miuix 风格</string>
     <string name="ui_style_miuix_short">澎湃 OS 圆润卡片与胶囊质感</string>
     <string name="ui_style_material">Material 风格</string>
@@ -43,4 +43,6 @@
     <string name="set_nav_show_fab">显示悬浮功能球</string>
     <string name="set_nav_show_fab_desc">默认在右下角，长按拖动位置，点按旋转展开动态、历史、搜索</string>
     <string name="fab_account_manage">账号管理</string>
+    <string name="ui_style_liquid_glass">液态玻璃（iOS 26）</string>
+    <string name="ui_style_liquid_short">苹果半透明磨砂玻璃、折射高光描边与胶囊控件</string>
 </resources>

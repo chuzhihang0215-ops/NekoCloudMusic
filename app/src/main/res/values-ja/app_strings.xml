@@ -31,7 +31,7 @@
     <string name="app_durmath_cancel">再生しない</string>
     <string name="app_tab_dynamics">動態</string>
     <string name="ui_style_title">UIスタイル</string>
-    <string name="ui_style_desc">Miuix と Material の見た目を切り替えます。すぐに反映されます。</string>
+    <string name="ui_style_desc">Miuix・Material・リキッドガラスを切り替えます。すぐに反映されます。</string>
     <string name="ui_style_miuix">Miuix</string>
     <string name="ui_style_miuix_short">HyperOS風の丸いカードとカプセルバー</string>
     <string name="ui_style_material">Material</string>
@@ -40,4 +40,6 @@
     <string name="set_nav_show_fab">フローティングボタンを表示</string>
     <string name="set_nav_show_fab_desc">右下が初期位置。長押しで移動、タップで動態・履歴・検索を表示</string>
     <string name="fab_account_manage">アカウント管理</string>
+    <string name="ui_style_liquid_glass">リキッドガラス（iOS）</string>
+    <string name="ui_style_liquid_short">半透明フロストガラスとカプセル型コントロール</string>
 </resources>

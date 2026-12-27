@@ -45,6 +45,7 @@ object AppTheme {
     /** 界面风格：Miuix（澎湃 OS 质感）/ Material（Material You）。 */
     const val STYLE_MIUIX = "miuix"
     const val STYLE_MATERIAL = "material"
+    const val STYLE_LIQUID_GLASS = "liquidGlass"
 
     /** 当前模式（Compose 可观察）。AppGraph 在 Application.onCreate 中先于界面初始化。 */
     var mode: String by mutableStateOf(AppGraph.store.themeMode)
@@ -57,6 +58,10 @@ object AppTheme {
     /** 是否处于 Miuix 风格（读取 Compose state，组合期内直接订阅）。 */
     val isMiuix: Boolean
         get() = uiStyle == STYLE_MIUIX
+
+    /** 是否处于苹果液态玻璃（Liquid Glass）风格。 */
+    val isLiquidGlass: Boolean
+        get() = uiStyle == STYLE_LIQUID_GLASS
 
     /**
      * 界面大小倍数（dp 尺寸整体缩放），持久化到 [AppGraph.store]。
@@ -248,6 +253,8 @@ fun YZLiYinTheme(
     // Material You：Android 12+ 跟随壁纸动态取色，低版本回退到标准 M3 色板
     val context = LocalContext.current
     val colorScheme = when {
+        AppTheme.isLiquidGlass && darkTheme -> LiquidGlassDarkColors
+        AppTheme.isLiquidGlass -> LiquidGlassLightColors
         AppTheme.isMiuix && darkTheme -> MiuixDarkColors
         AppTheme.isMiuix -> MiuixLightColors
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && darkTheme ->
@@ -287,8 +294,16 @@ fun YZLiYinTheme(
     CompositionLocalProvider(LocalDensity provides appDensity) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = if (AppTheme.isMiuix) MiuixTypography else AppTypography,
-            shapes = if (AppTheme.isMiuix) MiuixShapes else MaterialTheme.shapes,
+            typography = when {
+                AppTheme.isLiquidGlass -> liquidGlassTypography
+                AppTheme.isMiuix -> MiuixTypography
+                else -> AppTypography
+            },
+            shapes = when {
+                AppTheme.isLiquidGlass -> liquidGlassShapes
+                AppTheme.isMiuix -> MiuixShapes
+                else -> MaterialTheme.shapes
+            },
             content = content,
         )
     }

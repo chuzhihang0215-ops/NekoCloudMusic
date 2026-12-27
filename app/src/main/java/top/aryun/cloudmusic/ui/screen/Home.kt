@@ -1,5 +1,6 @@
 package top.aryun.cloudmusic.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +68,7 @@ import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.components.LiveRoomEntryDialog
 import top.aryun.cloudmusic.ui.components.SectionHeader
 import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -182,12 +184,15 @@ fun HomeScreen(nav: NavController) {
             item {
                 androidx.compose.material3.Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = if (AppTheme.isMiuix) {
+                    color = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) {
                         MaterialTheme.colorScheme.surface
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     },
-                    shadowElevation = if (AppTheme.isMiuix) 1.dp else 0.dp,
+                    border = if (AppTheme.isLiquidGlass) {
+                        BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark()))
+                    } else null,
+                    shadowElevation = if (AppTheme.isMiuix) 1.dp else if (AppTheme.isLiquidGlass) 6.dp else 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)

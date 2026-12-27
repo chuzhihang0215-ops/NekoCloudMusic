@@ -31,7 +31,7 @@
     <string name="app_durmath_cancel">Do not play</string>
     <string name="app_tab_dynamics">Feed</string>
     <string name="ui_style_title">UI Style</string>
-    <string name="ui_style_desc">Switch between Miuix and Material styles; applies immediately.</string>
+    <string name="ui_style_desc">Switch between Miuix, Material and Apple Liquid Glass styles; applies immediately.</string>
     <string name="ui_style_miuix">Miuix</string>
     <string name="ui_style_miuix_short">HyperOS rounded cards &amp; capsule bar</string>
     <string name="ui_style_material">Material</string>
@@ -40,4 +40,6 @@
     <string name="set_nav_show_fab">Show floating quick button</string>
     <string name="set_nav_show_fab_desc">Bottom-right by default. Long-press to move; tap to reveal Feed, History and Search.</string>
     <string name="fab_account_manage">Accounts</string>
+    <string name="ui_style_liquid_glass">Liquid Glass (iOS)</string>
+    <string name="ui_style_liquid_short">Translucent frosted glass, specular rims & capsules</string>
 </resources>

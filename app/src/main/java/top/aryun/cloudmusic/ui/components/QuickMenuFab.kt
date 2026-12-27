@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -72,6 +73,7 @@ import top.aryun.cloudmusic.R
 import top.aryun.cloudmusic.core.AppGraph
 import top.aryun.cloudmusic.ui.Routes
 import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.theme.liquidGlassBorderBrush
 import kotlin.math.roundToInt
 
 private data class QuickFabAction(
@@ -323,10 +325,21 @@ fun QuickMenuFab(
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = { expanded = !expanded })
                 },
-            shape = if (isMiuix) RoundedCornerShape(20.dp) else CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = if (dragging) 16.dp else 8.dp,
+            shape = when {
+                isMiuix -> RoundedCornerShape(20.dp)
+                AppTheme.isLiquidGlass -> RoundedCornerShape(22.dp)
+                else -> CircleShape
+            },
+            color = if (AppTheme.isLiquidGlass) {
+                if (AppTheme.isDark()) Color(0xCC2C2E35) else Color(0xE8FFFFFF)
+            } else MaterialTheme.colorScheme.primary,
+            contentColor = if (AppTheme.isLiquidGlass) {
+                MaterialTheme.colorScheme.primary
+            } else MaterialTheme.colorScheme.onPrimary,
+            border = if (AppTheme.isLiquidGlass) {
+                BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark()))
+            } else null,
+            shadowElevation = if (dragging) 18.dp else if (AppTheme.isLiquidGlass) 12.dp else 8.dp,
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(

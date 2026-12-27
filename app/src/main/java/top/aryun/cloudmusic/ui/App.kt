@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +81,7 @@ import top.aryun.cloudmusic.player.PlaybackGate
 import top.aryun.cloudmusic.player.PlayerController
 import top.aryun.cloudmusic.ui.components.LaunchSplashScreen
 import top.aryun.cloudmusic.ui.components.MiniPlayer
+import top.aryun.cloudmusic.ui.components.LiquidGlassBottomBar
 import top.aryun.cloudmusic.ui.components.MiuixBottomBar
 import top.aryun.cloudmusic.ui.components.QuickMenuFab
 import top.aryun.cloudmusic.ui.components.StyleNavItem
@@ -115,6 +117,7 @@ import top.aryun.cloudmusic.ui.screen.SettingsScreen
 import top.aryun.cloudmusic.ui.screen.SourceLoginScreen
 import top.aryun.cloudmusic.ui.screen.joinListenTogetherFromInvite
 import top.aryun.cloudmusic.ui.theme.AppTheme
+import top.aryun.cloudmusic.ui.theme.liquidGlassBackdropBrush
 import kotlin.math.roundToInt
 
 object Routes {
@@ -440,10 +443,17 @@ fun App() {
     // 没有 Surface 时 LocalContentColor 会一直停在黑色，深色模式下文字不会变浅。
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = if (AppTheme.isLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
         Box(Modifier.fillMaxSize()) {
+        if (AppTheme.isLiquidGlass) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(liquidGlassBackdropBrush(AppTheme.isDark())),
+            )
+        }
         NavHost(
             navController = nav,
             startDestination = startDestination,
@@ -671,10 +681,10 @@ fun App() {
                             .fillMaxWidth()
                             .then(if (showBar) Modifier else Modifier.navigationBarsPadding())
                             .then(
-                                if (AppTheme.isMiuix) {
+                                if (AppTheme.isMiuix || AppTheme.isLiquidGlass) {
                                     Modifier
                                         .padding(start = 12.dp, end = 12.dp, bottom = if (showBar && !isWide) 2.dp else 8.dp)
-                                        .clip(RoundedCornerShape(20.dp))
+                                        .clip(RoundedCornerShape(if (AppTheme.isLiquidGlass) 26.dp else 20.dp))
                                 } else Modifier
                             ),
                     )
@@ -697,6 +707,16 @@ fun App() {
                                 .fillMaxWidth()
                                 .navigationBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    } else if (AppTheme.isLiquidGlass) {
+                        LiquidGlassBottomBar(
+                            items = visibleTopTabs.map { StyleNavItem(it.route, it.label, it.icon) },
+                            selectedRoute = route,
+                            onSelect = onSelectTab,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
                         )
                     } else {
                         NavigationBar(Modifier.fillMaxWidth()) {
