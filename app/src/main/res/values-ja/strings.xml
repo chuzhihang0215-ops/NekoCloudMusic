@@ -3,7 +3,7 @@
   日本語。values/ は中国語（デフォルト）なので、ここに無いキーは中国語にフォールバックする。
 -->
 <resources>
-    <string name="app_name">YuefanBox-op</string>
+    <string name="app_name">ZakoBox</string>
     <string name="tagline">聴けば、それが理</string>
 
     <string name="nav_home">ホーム</string>

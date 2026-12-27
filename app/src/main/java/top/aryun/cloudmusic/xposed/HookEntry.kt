@@ -446,7 +446,7 @@ class HookEntry : IXposedHookLoadPackage {
     // ============================================================== 公共部分
 
     private fun launchIntent(): Intent = Intent().apply {
-        setClassName(APP_PKG, "$APP_PKG.$MAIN_ACTIVITY")
+        setClassName(APP_PKG, "top.aryun.cloudmusic.$MAIN_ACTIVITY")
         // 当作系统设置的子页面打开：不加 NEW_TASK，返回键自然回到设置主页
         putExtra("isDisplayHomeAsUpEnabled", true)
     }
@@ -576,7 +576,7 @@ class HookEntry : IXposedHookLoadPackage {
     private companion object {
         const val TAG = "CloudMusic/Hook: "
         const val TARGET_PKG = "com.android.settings"
-        const val APP_PKG = "top.aryun.cloudmusic"
+        const val APP_PKG = "com.chuzhihang.change"
         const val MAIN_ACTIVITY = "MainActivity"
 
         /** 与 SessionStore.PREF_NAME / KEY_HOOK_* 一一对应，改那边要同步改这里。 */

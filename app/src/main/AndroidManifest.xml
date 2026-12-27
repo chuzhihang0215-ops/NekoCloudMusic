@@ -53,7 +53,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="YuefanBox Xposed 拓展：在系统设置首页注入本应用入口（作用域：系统设置）" />
+            android:value="ZakoBox Xposed 拓展：在系统设置首页注入本应用入口（作用域：系统设置）" />
         <meta-data
             android:name="xposedminversion"
             android:value="93" />

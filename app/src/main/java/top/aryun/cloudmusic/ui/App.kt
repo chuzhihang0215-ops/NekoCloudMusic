@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Search
@@ -103,6 +104,12 @@ import top.aryun.cloudmusic.ui.screen.CommentScreen
 import top.aryun.cloudmusic.ui.screen.DailyScreen
 import top.aryun.cloudmusic.ui.screen.DynamicsScreen
 import top.aryun.cloudmusic.ui.screen.HomeScreen
+import top.aryun.cloudmusic.ui.screen.NovelHomeScreen
+import top.aryun.cloudmusic.ui.screen.NovelBookDetailScreen
+import top.aryun.cloudmusic.ui.screen.NovelReaderScreen
+import top.aryun.cloudmusic.ui.screen.NoticeFeedbackScreen
+import top.aryun.cloudmusic.ui.screen.ChatRoomListScreen
+import top.aryun.cloudmusic.ui.screen.ChatRoomDetailScreen
 import top.aryun.cloudmusic.ui.screen.ListenTogetherDebugScreen
 import top.aryun.cloudmusic.ui.screen.ListenTogetherScreen
 import top.aryun.cloudmusic.ui.screen.LiveRoomScreen
@@ -125,6 +132,15 @@ object Routes {
     const val SEARCH = "search"
     const val ANIME = "anime"
     const val SCHEDULE = "schedule"
+    const val NOVEL = "novel"
+    const val NOVEL_BOOK = "novelBook/{bookId}"
+    fun novelBook(id: String) = "novelBook/${Uri.encode(id)}"
+    const val NOVEL_READER = "novelReader/{bookId}/{index}"
+    fun novelReader(id: String, idx: Int) = "novelReader/${Uri.encode(id)}/$idx"
+    const val NOTICE = "notice"
+    const val CHAT = "chat"
+    const val CHAT_ROOM = "chatRoom/{room}"
+    fun chatRoom(room: String) = "chatRoom/${Uri.encode(room)}"
     const val BANGUMI = "bangumi/{id}"
     fun bangumi(id: Int) = "bangumi/$id"
     const val ANIME_PLAY = "animePlay/{id}"
@@ -192,7 +208,7 @@ object Routes {
     fun comments(mixsongid: String, name: String) = "comments/$mixsongid/${name.encodeURLPath()}"
 }
 
-private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.SCHEDULE, Routes.SETTINGS)
+private val topLevel = setOf(Routes.HOME, Routes.ANIME, Routes.NOVEL, Routes.SETTINGS)
 
 /**
  * 顶层 tab（标准 Material 3 NavigationBar）。
@@ -210,7 +226,7 @@ private data class TopTab(
 private val topLevelTabs = listOf(
     TopTab(Routes.HOME, R.string.app_tab_home, Icons.Rounded.Home),
     TopTab(Routes.ANIME, R.string.app_tab_anime, Icons.Rounded.Tv),
-    TopTab(Routes.SCHEDULE, R.string.app_tab_schedule, Icons.Rounded.CalendarMonth),
+    TopTab(Routes.NOVEL, R.string.app_tab_novel, Icons.Rounded.MenuBook),
     TopTab(Routes.SETTINGS, R.string.app_tab_settings, Icons.Rounded.Settings),
 )
 
@@ -485,6 +501,34 @@ fun App() {
             composable(Routes.SEARCH) { SearchScreen(nav) }
             composable(Routes.ANIME) { AnimeHomeScreen(nav) }
             composable(Routes.SCHEDULE) { AnimeScheduleScreen(nav) }
+            composable(Routes.NOVEL) { NovelHomeScreen(nav) }
+            composable(
+                route = Routes.NOVEL_BOOK,
+                arguments = listOf(navArgument("bookId") { type = NavType.StringType }),
+            ) { entry ->
+                NovelBookDetailScreen(nav, entry.arguments?.getString("bookId").orEmpty())
+            }
+            composable(
+                route = Routes.NOVEL_READER,
+                arguments = listOf(
+                    navArgument("bookId") { type = NavType.StringType },
+                    navArgument("index") { type = NavType.IntType },
+                ),
+            ) { entry ->
+                NovelReaderScreen(
+                    nav = nav,
+                    bookId = entry.arguments?.getString("bookId").orEmpty(),
+                    startIndex = entry.arguments?.getInt("index") ?: 0,
+                )
+            }
+            composable(Routes.NOTICE) { NoticeFeedbackScreen(nav) }
+            composable(Routes.CHAT) { ChatRoomListScreen(nav) }
+            composable(
+                route = Routes.CHAT_ROOM,
+                arguments = listOf(navArgument("room") { type = NavType.StringType }),
+            ) { entry ->
+                ChatRoomDetailScreen(nav, entry.arguments?.getString("room").orEmpty())
+            }
             composable(Routes.DYNAMICS) { DynamicsScreen(nav) }
             composable(Routes.LIBRARY) { LibraryScreen(nav) }
             composable(Routes.KUGOU_CLOUD) { KugouCloudScreen(nav) }
@@ -643,6 +687,7 @@ fun App() {
             route != Routes.LOGIN &&
             route != Routes.BILI_VIDEO &&
             route != Routes.ANIME_PLAY &&
+            route != Routes.NOVEL_READER &&
             route != Routes.LIVE_ROOM &&
             route != Routes.LISTEN_TOGETHER &&
             route != Routes.LISTEN_TOGETHER_DEBUG &&
@@ -717,7 +762,6 @@ fun App() {
                             items = visibleTopTabs.map { StyleNavItem(it.route, it.label, it.icon) },
                             selectedRoute = route,
                             onSelect = onSelectTab,
-                            onSearch = if (isTopTabHidden(Routes.SEARCH)) null else ({ onSelectTab(Routes.SEARCH) }),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .navigationBarsPadding()

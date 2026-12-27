@@ -2411,8 +2411,8 @@ private fun ChangelogDialog(onDismiss: () -> Unit) {
 }
 
 /** 关于页外链卡片的目标地址：官方站点 / GitHub 主页 / B 站视频。 */
-private const val MY_REPO_URL = "https://github.com/chuzhihang0215-ops/NekoCloudMusic"
-private const val MY_RELEASES_URL = "https://github.com/chuzhihang0215-ops/NekoCloudMusic/releases"
+private const val MY_REPO_URL = "https://github.com/chuzhihang0215-ops/ZakoBox"
+private const val MY_RELEASES_URL = "https://github.com/chuzhihang0215-ops/ZakoBox/releases"
 private const val UPSTREAM_URL = "https://github.com/frestoy5/NekoCloudMusic"
 
 /** 外链卡片行：图标 + 标题 + 说明 + 右箭头，点击在浏览器里打开 [url]。 */

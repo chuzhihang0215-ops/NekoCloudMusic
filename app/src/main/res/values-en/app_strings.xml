@@ -42,4 +42,9 @@
     <string name="fab_account_manage">Accounts</string>
     <string name="ui_style_liquid_glass">Liquid Glass (iOS)</string>
     <string name="ui_style_liquid_short">Translucent frosted glass, specular rims &amp; capsules</string>
+    <string name="app_tab_novel">Novel</string>
+    <string name="home_anime_recommend">Anime picks</string>
+    <string name="home_novel_recommend">Novel picks</string>
+    <string name="home_novel_enter">Browse library ›</string>
+    <string name="home_notice_title">Notice</string>
 </resources>

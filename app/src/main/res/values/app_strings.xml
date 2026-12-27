@@ -45,4 +45,9 @@
     <string name="fab_account_manage">账号管理</string>
     <string name="ui_style_liquid_glass">液态玻璃（iOS 26）</string>
     <string name="ui_style_liquid_short">苹果半透明磨砂玻璃、折射高光描边与胶囊控件</string>
+    <string name="app_tab_novel">小说</string>
+    <string name="home_anime_recommend">番剧推荐</string>
+    <string name="home_novel_recommend">小说推荐</string>
+    <string name="home_novel_enter">进入小说书库 ›</string>
+    <string name="home_notice_title">远程公告</string>
 </resources>

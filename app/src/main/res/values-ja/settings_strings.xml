@@ -303,7 +303,7 @@
     <string name="set_launch_duration_value">%1$d 秒</string>
     <string name="set_launch_note">不透明度が 100% 未満のとき、背面ページが透けて見えます。タップでスキップできます。</string>    <string name="set_about_intro_label">エディション</string>
     <string name="set_about_intro_value">上流ブランチ最適化版</string>
-    <string name="set_about_my_repo">YuefanBox-op リポジトリ</string>
+    <string name="set_about_my_repo">ZakoBox リポジトリ</string>
     <string name="set_about_upstream_repo">原作者オリジナル版</string>
     <string name="set_about_releases">リリース（Releases）</string>
 </resources>

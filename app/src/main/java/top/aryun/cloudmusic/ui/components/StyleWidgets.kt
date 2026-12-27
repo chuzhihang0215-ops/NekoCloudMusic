@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -206,7 +205,6 @@ fun LiquidGlassBottomBar(
     selectedRoute: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onSearch: (() -> Unit)? = null,
 ) {
     val dark = AppTheme.isDark()
     val glassColor = if (dark) Color(0xF21E2026) else Color(0xF5FFFFFF)
@@ -311,43 +309,6 @@ fun LiquidGlassBottomBar(
                             }
                         }
                     }
-                }
-            }
-        }
-        if (onSearch != null) {
-            val accentGlow = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.26f else 0.20f)
-            Surface(
-                modifier = Modifier
-                    .padding(start = 12.dp)
-                    .size(62.dp)
-                    .shadow(elevation = 18.dp, shape = CircleShape, ambientColor = accentGlow, spotColor = accentGlow)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onSearch,
-                    ),
-                shape = CircleShape,
-                color = glassColor,
-                border = BorderStroke(1.2.dp, liquidGlassBorderBrush(dark)),
-                shadowElevation = 0.dp,
-                tonalElevation = 0.dp,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier
-                            .align(Alignment.TopStart)
-                            .padding(top = 12.dp, start = 17.dp)
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(if (dark) Color.White.copy(alpha = 0.35f) else Color.White)
-                    )
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
                 }
             }
         }

@@ -62,7 +62,7 @@ sealed interface UpdateCheckOutcome {
  */
 object UpdateChecker {
     private const val OWNER = "chuzhihang0215-ops"
-    private const val REPO = "NekoCloudMusic"
+    private const val REPO = "ZakoBox"
     private const val API_URL = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     private const val LATEST_PAGE_URL = "https://github.com/$OWNER/$REPO/releases/latest"
 
@@ -129,7 +129,7 @@ object UpdateChecker {
             if (location.isBlank()) return null
             val tag = location.trimEnd('/').substringAfterLast('/')
             if (tag.isBlank()) return null
-            val apkName = "YuefanBox-$tag-release.apk"
+            val apkName = "ZakoBox-$tag-release.apk"
             val apkUrl = "https://github.com/$OWNER/$REPO/releases/download/$tag/$apkName"
             return UpdateRelease(
                 tagName = tag,
@@ -158,7 +158,8 @@ object UpdateChecker {
                 val name = item.optString("name")
                 if (!name.endsWith(".apk", ignoreCase = true)) continue
                 fallback = fallback ?: item
-                if (name.contains("yuefanbox", ignoreCase = true) ||
+                if (name.contains("zakobox", ignoreCase = true) ||
+                    name.contains("yuefanbox", ignoreCase = true) ||
                     name.contains("cloudmusic", ignoreCase = true)
                 ) {
                     apk = item
@@ -190,7 +191,7 @@ object UpdateChecker {
         )
     }
 
-    private fun userAgent() = "YuefanBox/${BuildConfig.VERSION_NAME}"
+    private fun userAgent() = "ZakoBox/${BuildConfig.VERSION_NAME}"
 
     /** 解析版本号并比较，忽略 -beta 之类的后缀。 */
     fun isNewer(remote: String, local: String): Boolean {
@@ -226,9 +227,9 @@ object UpdateChecker {
         }.distinct()
         if (urls.isEmpty()) throw IOException("release has no apk asset")
 
-        val safeName = (release.apkName ?: "YuefanBox-${release.version}.apk")
+        val safeName = (release.apkName ?: "ZakoBox-${release.version}.apk")
             .substringAfterLast('/')
-            .ifBlank { "YuefanBox-${release.version}.apk" }
+            .ifBlank { "ZakoBox-${release.version}.apk" }
         val dir = File(context.filesDir, "updates").apply { mkdirs() }
         val file = File(dir, safeName)
         val part = File(dir, "$safeName.part")

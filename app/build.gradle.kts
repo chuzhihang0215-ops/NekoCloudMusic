@@ -10,14 +10,14 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "top.aryun.cloudmusic"
+        applicationId = "com.chuzhihang.change"
         minSdk = 26
         targetSdk = 35
         // versionCode 由 versionName 去点编码：3.3.0 → 3300000，
         // major*100万 + minor*10万 + patch（patch 需小于 10 万），保证版本号单调递增；
         // versionName 末尾的 beta 之类后缀只写进 name，不参与 versionCode 计算
-        versionCode = 3300008
-        versionName = "3.3.0-op"
+        versionCode = 3310000
+        versionName = "3.4.0-op"
         vectorDrawables.useSupportLibrary = true
     }
 

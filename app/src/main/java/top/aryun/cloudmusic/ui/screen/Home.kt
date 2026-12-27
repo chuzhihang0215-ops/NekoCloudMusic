@@ -51,6 +51,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Forum
+import top.aryun.cloudmusic.core.bangumi.BangumiApi
+import top.aryun.cloudmusic.core.bangumi.BangumiSubject
+import top.aryun.cloudmusic.core.novel.NovelApi
+import top.aryun.cloudmusic.core.community.YunyiApi
+import top.aryun.cloudmusic.core.ext.ExtPrefs
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import top.aryun.cloudmusic.R
@@ -83,8 +90,13 @@ fun HomeScreen(nav: NavController) {
 
     var hots by remember { mutableStateOf<List<String>>(emptyList()) }
     var hotSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var fresh by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var playlists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var animeRec by remember { mutableStateOf<List<BangumiSubject>>(emptyList()) }
+    var novelRec by remember { mutableStateOf<List<NovelApi.NovelBook>>(emptyList()) }
+    var animeBatch by remember { mutableIntStateOf(0) }
+    var novelBatch by remember { mutableIntStateOf(0) }
+    var novelRecLoading by remember { mutableStateOf(true) }
+    var noticeBrief by remember { mutableStateOf(ExtPrefs.cachedNotice) }
+    var noticeUnread by remember { mutableStateOf(false) }
     var qqPlaylists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     var lives by remember { mutableStateOf<List<BiliLiveRoom>>(emptyList()) }
     var dailySongs by remember { mutableStateOf<List<Song>>(emptyList()) }
@@ -103,10 +115,6 @@ fun HomeScreen(nav: NavController) {
             val hs = async {
                 runCatching { NeteaseApi.playlistTracks(HOT_RANK_ID, page = 1, pageSize = 10).items }
                     .getOrDefault(emptyList())
-            }
-            val n = async { runCatching { NeteaseApi.newSongs(12) }.getOrDefault(emptyList()) }
-            val p = async {
-                runCatching { NeteaseApi.recommendedPlaylists(limit = 10) }.getOrDefault(emptyList())
             }
             // 已登录优先读 QQ 个人歌单；未登录或读不到时回退公开推荐
             val q = async {
@@ -133,13 +141,35 @@ fun HomeScreen(nav: NavController) {
             }
             h.await().takeIf { it.isNotEmpty() }?.let { hots = it }
             hs.await().takeIf { it.isNotEmpty() }?.let { hotSongs = it }
-            n.await().takeIf { it.isNotEmpty() }?.let { fresh = it }
-            p.await().takeIf { it.isNotEmpty() }?.let { playlists = it }
             q.await().takeIf { it.isNotEmpty() }?.let { qqPlaylists = it }
             l.await().takeIf { it.isNotEmpty() }?.let { lives = it }
             d.await().takeIf { it.isNotEmpty() }?.let { dailySongs = it }
         }
         loading = false
+    }
+
+    // 番剧推荐：独立拉取 Bangumi 热门列表（换一批翻页 offset）
+    LaunchedEffect(animeBatch) {
+        runCatching {
+            BangumiApi.search(keyword = "", sort = "heat", limit = 20, offset = (animeBatch % 8) * 20)
+        }.onSuccess { list -> if (list.isNotEmpty()) animeRec = list }
+    }
+
+    // 小说推荐：独立拉取书源分类排行（换一批轮换分类与页码）
+    LaunchedEffect(novelBatch) {
+        novelRecLoading = true
+        runCatching {
+            NovelApi.recommend(category = (novelBatch % 8) + 1, page = (novelBatch / 8) % 3 + 1)
+        }.onSuccess { list -> if (list.isNotEmpty()) novelRec = list }
+        novelRecLoading = false
+    }
+
+    // 首页顶部远程公告摘要
+    LaunchedEffect(Unit) {
+        runCatching { YunyiApi.fetchNotice() }.onSuccess { n ->
+            noticeBrief = n
+            noticeUnread = n.isNotBlank() && n.hashCode().toString() != ExtPrefs.readNoticeHash
+        }
     }
 
     fun play(songs: List<Song>, index: Int) {
@@ -168,6 +198,9 @@ fun HomeScreen(nav: NavController) {
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.weight(1f))
+                IconButton(onClick = { nav.navigate(Routes.CHAT) }) {
+                    Icon(Icons.Rounded.Forum, contentDescription = "聊天室")
+                }
                 IconButton(onClick = {
                     nav.navigate(Routes.SETTINGS) { launchSingleTop = true }
                 }) {
@@ -175,6 +208,58 @@ fun HomeScreen(nav: NavController) {
                         Icons.Rounded.Settings,
                         contentDescription = stringResource(R.string.app_tab_settings),
                     )
+                }
+            }
+        }
+
+        // 首页顶部远程公告入口
+        item {
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (AppTheme.isMiuix || AppTheme.isLiquidGlass) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = if (AppTheme.isLiquidGlass) BorderStroke(1.dp, liquidGlassBorderBrush(AppTheme.isDark())) else null,
+                shadowElevation = if (AppTheme.isMiuix) 1.dp else if (AppTheme.isLiquidGlass) 4.dp else 0.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clickable { nav.navigate(Routes.NOTICE) { launchSingleTop = true } },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.Campaign,
+                        contentDescription = "远程公告",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "远程公告",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (noticeUnread) {
+                                Spacer(Modifier.width(6.dp))
+                                Box(
+                                    Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.error)
+                                )
+                            }
+                        }
+                        Text(
+                            noticeBrief.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+                                ?: "查看最新远程公告，点击进入提交用户反馈",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text("查看 ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -325,42 +410,120 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (fresh.isNotEmpty()) {
-            item {
-                SectionHeader(title = stringResource(R.string.home_new_songs), action = stringResource(R.string.home_play_all), onAction = { play(fresh, 0) })
+        item {
+            Column(Modifier.fillMaxWidth()) {
+                SectionHeader(
+                    title = stringResource(R.string.home_anime_recommend),
+                    action = stringResource(R.string.home_refresh_batch),
+                    onAction = { animeBatch++ },
+                )
+                if (animeRec.isEmpty()) {
+                    Text(
+                        stringResource(R.string.home_loading),
+                        Modifier.padding(start = 16.dp, top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(fresh, key = { it.id }) { song ->
-                        val index = fresh.indexOf(song)
+                    items(animeRec, key = { it.id }) { subject ->
                         Column(
-                            Modifier
-                                .width(116.dp)
-                                .clickable { play(fresh, index) },
+                            Modifier.width(114.dp).clickable {
+                                nav.navigate(Routes.bangumi(subject.id)) { launchSingleTop = true }
+                            },
                         ) {
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(1f)
+                                    .aspectRatio(0.72f)
                                     .clip(RoundedCornerShape(12.dp)),
                             ) {
                                 AsyncImage(
-                                    model = song.cover,
-                                    contentDescription = song.name,
+                                    model = subject.cover,
+                                    contentDescription = subject.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                song.name,
+                                subject.title,
                                 style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (subject.ratingScore > 0.0) {
+                                Text(
+                                    "★ %.1f".format(Locale.US, subject.ratingScore),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(Modifier.fillMaxWidth()) {
+                SectionHeader(
+                    title = stringResource(R.string.home_novel_recommend),
+                    action = stringResource(R.string.home_refresh_batch),
+                    onAction = { novelBatch++ },
+                )
+                if (novelRec.isEmpty() && novelRecLoading) {
+                    Text(
+                        stringResource(R.string.home_loading),
+                        Modifier.padding(start = 16.dp, top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(novelRec, key = { it.id }) { book ->
+                        Column(
+                            Modifier.width(110.dp).clickable {
+                                nav.navigate(Routes.novelBook(book.id)) { launchSingleTop = true }
+                            },
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(0.75f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                            ) {
+                                Text(
+                                    book.title.take(1),
+                                    modifier = Modifier.align(Alignment.Center),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                if (book.cover.isNotBlank()) {
+                                    AsyncImage(
+                                        model = book.cover,
+                                        contentDescription = book.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                book.title,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                song.artist,
+                                book.author,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -369,59 +532,9 @@ fun HomeScreen(nav: NavController) {
                         }
                     }
                 }
-            }
-        }
-
-        item {
-            SectionHeader(
-                title = stringResource(R.string.home_rec_playlists),
-                action = stringResource(R.string.home_refresh_batch),
-                onAction = { refreshKey++ },
-            )
-            if (playlists.isEmpty() && loading) {
-                Text(
-                    stringResource(R.string.home_loading),
-                    Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(playlists, key = { it.id }) { p ->
-                    Column(
-                        Modifier
-                            .width(132.dp)
-                            .clickable { nav.navigate(Routes.playlist(p.source, p.id)) },
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp)),
-                        ) {
-                            AsyncImage(
-                                model = p.cover,
-                                contentDescription = p.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            p.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            p.author,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { nav.navigate(Routes.NOVEL) { launchSingleTop = true } }) {
+                        Text(stringResource(R.string.home_novel_enter))
                     }
                 }
             }
@@ -484,7 +597,7 @@ fun HomeScreen(nav: NavController) {
             }
         }
 
-        if (!loading && hotSongs.isEmpty() && fresh.isEmpty() && playlists.isEmpty() && qqPlaylists.isEmpty()) {
+        if (!loading && hotSongs.isEmpty() && animeRec.isEmpty() && novelRec.isEmpty() && qqPlaylists.isEmpty()) {
             item {
                 Text(
                     stringResource(R.string.home_offline_retry),

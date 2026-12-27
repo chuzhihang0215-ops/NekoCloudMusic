@@ -42,4 +42,9 @@
     <string name="fab_account_manage">アカウント管理</string>
     <string name="ui_style_liquid_glass">リキッドガラス（iOS）</string>
     <string name="ui_style_liquid_short">半透明フロストガラスとカプセル型コントロール</string>
+    <string name="app_tab_novel">小説</string>
+    <string name="home_anime_recommend">アニメおすすめ</string>
+    <string name="home_novel_recommend">小説おすすめ</string>
+    <string name="home_novel_enter">書庫を開く ›</string>
+    <string name="home_notice_title">お知らせ</string>
 </resources>
