@@ -111,9 +111,10 @@ object QqLoginBridge {
      * 走 QQ 官方真实的扫一扫流程（服务器视其与普通扫码一致，不触发第三方票据风控 73）。
      */
     suspend fun saveQrToAlbumAndOpenScan(context: Context): String = withContext(Dispatchers.IO) {
-        val png = currentPng
+        val rawPng = currentPng
         var saved = false
-        if (png != null) {
+        if (rawPng != null) {
+            val png = renderQrForAlbum(rawPng) ?: rawPng
             saved = runCatching {
                 val values = android.content.ContentValues().apply {
                     put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "QQLoginQR_${System.currentTimeMillis()}.png")
@@ -137,13 +138,28 @@ object QqLoginBridge {
         }
 
         withContext(Dispatchers.Main) {
-            val scanLaunched = runCatching {
+            // 已在本机 QQ 动态快捷方式与实机上验证的扫一扫入口：mqqapi://qrscan/open
+            var scanLaunched = runCatching {
                 context.startActivity(
-                    android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("mqqapi://qrcode/scan"))
-                        .setPackage("com.tencent.mobileqq"),
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("mqqapi://qrscan/open?source=1"))
+                        .setPackage("com.tencent.mobileqq")
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
                 true
             }.getOrDefault(false)
+
+            if (!scanLaunched) {
+                scanLaunched = runCatching {
+                    val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
+                        .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+                        .setClassName("com.tencent.mobileqq", "com.tencent.mobileqq.activity.SplashActivity")
+                        .putExtra("shortcut_jump", "mqqapi://qrscan/open?source=1")
+                        .putExtra("fragment_id", 1)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                    true
+                }.getOrDefault(false)
+            }
 
             if (!scanLaunched) {
                 runCatching {
@@ -155,10 +171,28 @@ object QqLoginBridge {
             }
         }
         when {
-            saved -> "二维码已保存到相册（Pictures/QQLogin），在 QQ 扫一扫里点「相册」选最新那张，确认后本 App 会自动登录"
-            else -> "已拉起 QQ，请将二维码截图后在 QQ 扫一扫相册中选择"
+            saved -> "二维码已存到相册（QQLogin 相簿），在 QQ 扫一扫右上角点「相册」选最新一张确认即可"
+            else -> "已尝试拉起 QQ 扫一扫，若未自动跳请手动在 QQ 打开扫一扫"
         }
     }
+
+    /** 小尺寸二维码最近邻放大 + 白边留白，方便 QQ 扫一扫「相册」里快速识别。 */
+    private fun renderQrForAlbum(rawPng: ByteArray): ByteArray? = runCatching {
+        val src = android.graphics.BitmapFactory.decodeByteArray(rawPng, 0, rawPng.size) ?: return null
+        val contentSize = 480
+        val margin = 56
+        val total = contentSize + margin * 2
+        val out = android.graphics.Bitmap.createBitmap(total, total, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        canvas.drawColor(android.graphics.Color.WHITE)
+        val dst = android.graphics.Rect(margin, margin, margin + contentSize, margin + contentSize)
+        canvas.drawBitmap(src, null, dst, android.graphics.Paint().apply { isFilterBitmap = false })
+        val bos = java.io.ByteArrayOutputStream()
+        out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bos)
+        src.recycle()
+        out.recycle()
+        bos.toByteArray()
+    }.getOrNull()
 
     private fun fetchQrPng(cookieMap: MutableMap<String, String>): ByteArray? {
         val url = "https://ssl.ptlogin2.qq.com/ptqrshow" +
