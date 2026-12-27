@@ -215,291 +215,10 @@ fun NoticeFeedbackScreen(nav: NavController) {
 
 // ==================== 聊天室大厅（群列表 + 自建群） ====================
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomListScreen(nav: NavController) {
-    val scope = rememberCoroutineScope()
-    var rooms by remember { mutableStateOf<List<YunyiApi.YunyiRoom>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var accountStatus by remember { mutableStateOf("") }
-    var accountDialog by remember { mutableStateOf(false) }
-    var loginUser by remember { mutableStateOf(ExtPrefs.y11User) }
-    var loginPass by remember { mutableStateOf(ExtPrefs.y11Pass) }
-    var authBusy by remember { mutableStateOf(false) }
-    var authMsg by remember { mutableStateOf("") }
-
-    var createDialog by remember { mutableStateOf(false) }
-    var createName by remember { mutableStateOf("") }
-    var createType by remember { mutableStateOf("all") }
-    var createBusy by remember { mutableStateOf(false) }
-    var createMsg by remember { mutableStateOf("") }
-
-    var ipText by remember { mutableStateOf("") }
-    var ownedRoom by remember { mutableStateOf<String?>(null) }
-    var refreshTick by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(refreshTick) {
-        loading = rooms.isEmpty()
-        error = null
-        // 初始化聊天站点账号（没有本地账号时自动注册一个游客账号）
-        if (ExtPrefs.y11User.isBlank() || ExtPrefs.y11Pass.isBlank()) {
-            accountStatus = "正在自动初始化聊天账号…"
-            val r = YunyiApi.ensureAccount()
-            accountStatus = if (r.isSuccess) "当前聊天账号：${ExtPrefs.y11User}（自动分配）"
-                else (r.exceptionOrNull()?.message ?: "聊天账号初始化失败，请点右上角登录")
-        } else {
-            accountStatus = "当前聊天账号：${ExtPrefs.y11User}"
-        }
-        runCatching { YunyiApi.fetchRooms() }
-            .onSuccess { rooms = it }
-            .onFailure { error = it.message ?: "拉取群列表失败" }
-        runCatching {
-            val (owned, ip) = YunyiApi.ownedRoomOnCurrentIp()
-            ownedRoom = owned
-            ipText = if (ip.isNotBlank()) ip else "未知"
-        }
-        loading = false
-    }
-
-    if (accountDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!authBusy) accountDialog = false },
-            title = { Text("聊天站点账号") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("当前：${ExtPrefs.y11User.ifBlank { "未登录" }}", style = MaterialTheme.typography.labelMedium)
-                    OutlinedTextField(value = loginUser, onValueChange = { loginUser = it }, label = { Text("账号（6–16位）") }, singleLine = true)
-                    OutlinedTextField(value = loginPass, onValueChange = { loginPass = it }, label = { Text("密码（明文，6–12位）") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                    if (authMsg.isNotBlank()) Text(authMsg, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-                    TextButton(
-                        enabled = !authBusy,
-                        onClick = {
-                            scope.launch {
-                                authBusy = true
-                                authMsg = "正在注册…"
-                                val r = YunyiApi.registerGuest()
-                                authBusy = false
-                                if (r.isSuccess) {
-                                    loginUser = ExtPrefs.y11User
-                                    loginPass = ExtPrefs.y11Pass
-                                    authMsg = "新游客账号注册成功并已登录"
-                                    accountDialog = false
-                                    accountStatus = "当前聊天账号：$loginUser"
-                                    refreshTick++
-                                } else {
-                                    authMsg = r.exceptionOrNull()?.message ?: "注册失败"
-                                }
-                            }
-                        },
-                    ) { Text("一键注册新游客账号") }
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = !authBusy,
-                    onClick = {
-                        scope.launch {
-                            authBusy = true
-                            val r = YunyiApi.login(loginUser, loginPass)
-                            authBusy = false
-                            if (r.isSuccess) {
-                                accountDialog = false
-                                refreshTick++
-                            } else {
-                                authMsg = r.exceptionOrNull()?.message ?: "登录失败"
-                            }
-                        }
-                    },
-                ) { Text("登录") }
-            },
-            dismissButton = { TextButton(onClick = { accountDialog = false }) { Text("关闭") } },
-        )
-    }
-
-    if (createDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!createBusy) createDialog = false },
-            title = { Text("创建群聊") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = createName,
-                        onValueChange = { createName = it.take(30) },
-                        label = { Text("群名（1–30字）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = createType == "all", onClick = { createType = "all" }, label = { Text("全员群") })
-                        FilterChip(selected = createType == "invite", onClick = { createType = "invite" }, label = { Text("人数群") })
-                    }
-                    Text(
-                        if (createType == "all") "全员群：所有人可见，发言即入群。" else "人数群（邀请群）：仅群成员可见和发言，适合小圈子。",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        "规则：每个公网 IP 仅支持创建一个群聊。\n当前公网 IP：${ipText.ifBlank { "获取中…" }}",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    if (ownedRoom != null) {
-                        Text("当前 IP 已创建过群「$ownedRoom」，不能再建。", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
-                    }
-                    if (createMsg.isNotBlank()) {
-                        Text(createMsg, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            },
-            confirmButton = {
-                if (ownedRoom != null) {
-                    Button(onClick = {
-                        val r = ownedRoom!!
-                        createDialog = false
-                        nav.navigate(Routes.chatRoom(r))
-                    }) { Text("进入我的群") }
-                } else {
-                    Button(
-                        enabled = !createBusy && createName.isNotBlank(),
-                        onClick = {
-                            scope.launch {
-                                createBusy = true
-                                createMsg = ""
-                                val res = YunyiApi.createRoom(createName, createType)
-                                createBusy = false
-                                if (res.success && res.roomName != null) {
-                                    ownedRoom = res.roomName
-                                    createDialog = false
-                                    nav.navigate(Routes.chatRoom(res.roomName))
-                                } else {
-                                    createMsg = res.message
-                                    if (res.alreadyOwned && res.roomName != null) {
-                                        ownedRoom = res.roomName
-                                    }
-                                }
-                            }
-                        },
-                    ) { Text(if (createBusy) "创建中…" else "创建") }
-                }
-            },
-            dismissButton = { TextButton(onClick = { createDialog = false }) { Text("取消") } },
-        )
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("聊天室") },
-                navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { refreshTick++ }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "刷新")
-                    }
-                    IconButton(onClick = { accountDialog = true }) {
-                        Icon(Icons.Rounded.AccountCircle, contentDescription = "账号")
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { createMsg = ""; createDialog = true },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("创建群聊") },
-            )
-        },
-    ) { pad ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item(key = "acc_info") {
-                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(accountStatus.ifBlank { "聊天账号就绪" }, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                        Text("提示：每个公网 IP 只能创建 1 个群聊；群列表每进入页面或手动下拉按钮刷新。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            if (ownedRoom != null) {
-                item(key = "owned_room") {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            ownedRoom?.let { nav.navigate(Routes.chatRoom(it)) }
-                        },
-                    ) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("我创建的群聊", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-                                Text(ownedRoom.orEmpty(), fontWeight = FontWeight.Bold)
-                            }
-                            Text("进入 ›", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            item(key = "list_hdr") {
-                Text("群聊列表（${rooms.size}）", style = MaterialTheme.typography.titleSmall)
-            }
-            when {
-                loading -> item {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
-                    }
-                }
-                error != null -> item {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                        TextButton(onClick = { refreshTick++ }) { Text("重试") }
-                    }
-                }
-                rooms.isEmpty() -> item {
-                    Text("暂无公开群聊，点右下角「创建群聊」成为第一个群主吧～", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-                }
-                else -> items(rooms, key = { "room_" + it.title }) { r ->
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth().clickable { nav.navigate(Routes.chatRoom(r.title)) },
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(8.dp))
-                                Text(r.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                AssistChip(
-                                    onClick = { nav.navigate(Routes.chatRoom(r.title)) },
-                                    label = { Text(if (r.type == "invite") "人数群" else "全员群", fontSize = 10.sp) },
-                                    modifier = Modifier.height(26.dp),
-                                )
-                            }
-                            if (r.latestMessage.isNotBlank()) {
-                                Text(r.latestMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "成员 ${r.memberCount}" + (if (r.maxMembers > 0) "/${r.maxMembers}" else "") +
-                                        (if (r.owner.isNotBlank()) "  ·  群主 ${r.owner}" else ""),
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(r.latestTime, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    // 固定为唯一聊天室，直接进入会话页，不再显示群列表与建群入口
+    ChatRoomDetailScreen(nav, YunyiApi.FIXED_ROOM)
 }
 
 // ==================== 群聊会话页 ====================
@@ -516,13 +235,32 @@ fun ChatRoomDetailScreen(nav: NavController, room: String) {
     var membersOpen by remember { mutableStateOf(false) }
     var members by remember { mutableStateOf<List<YunyiApi.YunyiMember>>(emptyList()) }
     var membersLoading by remember { mutableStateOf(false) }
+    var initStatus by remember { mutableStateOf("") }
+    var initRetry by remember { mutableIntStateOf(0) }
+    var accountOpen by remember { mutableStateOf(false) }
+    var loginUser by remember { mutableStateOf(ExtPrefs.y11User) }
+    var loginPass by remember { mutableStateOf(ExtPrefs.y11Pass) }
+    var authBusy by remember { mutableStateOf(false) }
+    var authMsg by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(room) {
+    LaunchedEffect(room, initRetry) {
+        initStatus = "正在准备默认聊天账号…"
         if (ExtPrefs.y11User.isBlank() || ExtPrefs.y11Pass.isBlank()) {
-            YunyiApi.ensureAccount()
+            val r = YunyiApi.ensureAccount()
+            if (r.isFailure) {
+                initStatus = (r.exceptionOrNull()?.message ?: "自动创建账号失败") + "\n可点右上角「账号」手动登录或重试。"
+            }
         }
-        YunyiApi.joinRoom(room)
+        if (ExtPrefs.y11User.isNotBlank()) {
+            val fr = YunyiApi.ensureFixedRoom()
+            if (fr.isSuccess) {
+                initStatus = ""
+            } else {
+                initStatus = "聊天室准备中：${fr.exceptionOrNull()?.message ?: "稍后自动重试"}"
+            }
+            YunyiApi.joinRoom(room)
+        }
         while (true) {
             val list = runCatching { YunyiApi.fetchMessages(room, 50) }.getOrNull()
             if (list != null) {
@@ -537,6 +275,59 @@ fun ChatRoomDetailScreen(nav: NavController, room: String) {
         if (messages.isNotEmpty()) {
             listState.scrollToItem(messages.lastIndex)
         }
+    }
+
+    if (accountOpen) {
+        AlertDialog(
+            onDismissRequest = { if (!authBusy) accountOpen = false },
+            title = { Text("聊天账号") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("当前账号：${ExtPrefs.y11User.ifBlank { "尚未创建/登录" }}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    OutlinedTextField(value = loginUser, onValueChange = { loginUser = it }, label = { Text("账号") }, singleLine = true)
+                    OutlinedTextField(value = loginPass, onValueChange = { loginPass = it }, label = { Text("密码") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                    TextButton(
+                        enabled = !authBusy,
+                        onClick = {
+                            scope.launch {
+                                authBusy = true
+                                authMsg = "正在创建默认账号…"
+                                val r = YunyiApi.registerGuest()
+                                authBusy = false
+                                if (r.isSuccess) {
+                                    loginUser = ExtPrefs.y11User
+                                    loginPass = ExtPrefs.y11Pass
+                                    accountOpen = false
+                                    initRetry++
+                                } else {
+                                    authMsg = r.exceptionOrNull()?.message ?: "注册失败"
+                                }
+                            }
+                        },
+                    ) { Text("自动创建一个新账号") }
+                    if (authMsg.isNotBlank()) Text(authMsg, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !authBusy,
+                    onClick = {
+                        scope.launch {
+                            authBusy = true
+                            val r = YunyiApi.login(loginUser, loginPass)
+                            authBusy = false
+                            if (r.isSuccess) {
+                                accountOpen = false
+                                initRetry++
+                            } else {
+                                authMsg = r.exceptionOrNull()?.message ?: "登录失败"
+                            }
+                        }
+                    },
+                ) { Text("登录") }
+            },
+            dismissButton = { TextButton(onClick = { accountOpen = false }) { Text("关闭") } },
+        )
     }
 
     if (membersOpen) {
@@ -587,6 +378,12 @@ fun ChatRoomDetailScreen(nav: NavController, room: String) {
                             membersLoading = false
                         }
                     }) { Text("成员") }
+                    TextButton(onClick = {
+                        loginUser = ExtPrefs.y11User
+                        loginPass = ExtPrefs.y11Pass
+                        authMsg = ""
+                        accountOpen = true
+                    }) { Text("账号") }
                 },
             )
         },
@@ -635,6 +432,20 @@ fun ChatRoomDetailScreen(nav: NavController, room: String) {
                 modifier = Modifier.fillMaxSize().padding(pad),
                 contentPadding = PaddingValues(vertical = 10.dp),
             ) {
+                if (initStatus.isNotBlank()) {
+                    item(key = "init_status_banner") {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(initStatus, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { initRetry++ }) { Text("重试", fontSize = 12.sp) }
+                            }
+                        }
+                    }
+                }
                 if (messages.isEmpty()) {
                     item { Text("还没有消息，来说第一句吧～", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(24.dp)) }
                 }

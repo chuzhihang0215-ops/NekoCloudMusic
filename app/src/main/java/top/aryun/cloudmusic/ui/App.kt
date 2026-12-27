@@ -256,6 +256,15 @@ fun App() {
     // 冷启动恢复上次播放的队列与进度（暂停态，点播放才继续）
     LaunchedEffect(Unit) { PlayerController.restoreLastSession(context) }
 
+    // 默认创建一个聊天室站点账号（本机尚无账号时后台自动注册一次，之后持久复用）
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (top.aryun.cloudmusic.core.ext.ExtPrefs.y11User.isBlank()) {
+                runCatching { top.aryun.cloudmusic.core.community.YunyiApi.ensureAccount() }
+            }
+        }
+    }
+
     var showLaunch by rememberSaveable { mutableStateOf(AppGraph.store.launchAnimationEnabled) }
 
     // 首次启动欢迎界面：完成或跳过后才进入主导航。

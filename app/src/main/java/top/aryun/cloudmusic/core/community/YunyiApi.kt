@@ -340,6 +340,22 @@ object YunyiApi {
         }
     }
 
+    /** 确保固定聊天室存在；不存在时由当前默认站点账号自动创建一次。 */
+    suspend fun ensureFixedRoom(): Result<Unit> {
+        val rooms = runCatching { fetchRooms() }.getOrNull()
+        if (rooms != null && rooms.any { it.title == FIXED_ROOM }) return Result.success(Unit)
+        if (ExtPrefs.y11User.isBlank() || ExtPrefs.y11Pass.isBlank()) {
+            val acc = ensureAccount()
+            if (acc.isFailure) return Result.failure(acc.exceptionOrNull() ?: IllegalStateException("账号未就绪"))
+        }
+        val r = createRoom(FIXED_ROOM, "all", enforceIpLimit = false)
+        return if (r.success || r.message.contains("已存在")) {
+            Result.success(Unit)
+        } else {
+            Result.failure(IllegalStateException(r.message))
+        }
+    }
+
     suspend fun fetchMessages(room: String, size: Int = 50): List<YunyiMsg> = withContext(Dispatchers.IO) {
         val raw = get("lts.php", mapOf("action" to "get", "chatroom" to room, "size" to size.toString()))
         val o = runCatching { JSONObject(raw) }.getOrElse { return@withContext emptyList() }
