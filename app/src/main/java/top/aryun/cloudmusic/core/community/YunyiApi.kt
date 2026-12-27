@@ -1,6 +1,8 @@
 package top.aryun.cloudmusic.core.community
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -189,22 +191,20 @@ object YunyiApi {
         }
     }
 
-    /** 确保有可用的站点用户（无记录时自动注册游客账号；有记录先试登录，失败再尝试新注册）。 */
-    suspend fun ensureAccount(): Result<Unit> {
+    private val accountMutex = Mutex()
+
+    /** 确保有可用的站点用户（全局加锁串行，避免启动与进房并发重复注册耗尽每日限额）。 */
+    suspend fun ensureAccount(): Result<Unit> = accountMutex.withLock {
         val u = ExtPrefs.y11User
         val p = ExtPrefs.y11Pass
         if (u.isNotBlank() && p.isNotBlank()) {
             val r = login(u, p)
-            if (r.isSuccess) return r
+            if (r.isSuccess) return@withLock r
         }
         val reg = registerGuest()
-        if (reg.isSuccess) return reg
-        return Result.failure(
-            IllegalStateException(
-                (reg.exceptionOrNull()?.message ?: "注册失败") +
-                    "\n若提示当日注册已达上限，请点右上角账号图标登录已有站点账号。"
-            )
-        )
+        if (reg.isSuccess) return@withLock reg
+        val msg = reg.exceptionOrNull()?.message ?: "注册失败"
+        return@withLock Result.failure(IllegalStateException(msg))
     }
 
     // ---------------- 房间与消息 ----------------
