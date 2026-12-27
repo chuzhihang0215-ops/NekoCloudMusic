@@ -275,6 +275,10 @@ fun QuickMenuFab(
             modifier = Modifier
                 .offset { pos }
                 .size(fabSizeDp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
                 .pointerInput(Unit) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = {
@@ -316,7 +320,7 @@ fun QuickMenuFab(
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shadowElevation = if (dragging) 16.dp else 8.dp,
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.fab_quick_menu_desc),
