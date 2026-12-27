@@ -156,7 +156,7 @@ fun QuickMenuFab(
             } else {
                 // 旋转屏幕 / 缩放界面后把悬浮球收回可视范围
                 fabOffset = IntOffset(
-                    current.x.coerceIn(0f, maxX.toInt()),
+                    current.x.coerceIn(0, maxX.toInt()),
                     current.y.coerceIn(topLimit.toInt(), maxY.toInt()),
                 )
             }

@@ -648,7 +648,7 @@ fun App() {
                             .then(
                                 if (AppTheme.isMiuix) {
                                     Modifier
-                                        .padding(horizontal = 12.dp, bottom = if (showBar && !isWide) 2.dp else 8.dp)
+                                        .padding(start = 12.dp, end = 12.dp, bottom = if (showBar && !isWide) 2.dp else 8.dp)
                                         .clip(RoundedCornerShape(20.dp))
                                 } else Modifier
                             ),
