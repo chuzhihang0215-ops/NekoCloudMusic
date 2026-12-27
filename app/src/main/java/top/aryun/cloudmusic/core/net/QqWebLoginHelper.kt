@@ -108,7 +108,7 @@ object QqLoginBridge {
                 currentPng = pngBytes
                 qrPng.value = pngBytes
                 statusText.value = "请用手机 QQ 扫一扫下方二维码（同手机可点上方按钮直达扫一扫）"
-                pollQrLogin(appContext, cookieMap)
+                pollQrLogin(context.applicationContext, cookieMap)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
