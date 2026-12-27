@@ -1,7 +1,8 @@
 package top.aryun.cloudmusic.core.novel
 
-import java.net.CookieManager
-import java.net.CookiePolicy
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -9,7 +10,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
-import okhttp3.JavaNetCookieJar
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import top.aryun.cloudmusic.core.AppGraph
@@ -40,9 +40,25 @@ object NovelApi {
         8 to "其他小说",
     )
 
-    private val cookieJar = JavaNetCookieJar(CookieManager().apply {
-        setCookiePolicy(CookiePolicy.ACCEPT_ALL)
-    })
+    private val cookieJar = object : CookieJar {
+        private val store = mutableMapOf<String, MutableList<Cookie>>()
+        override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+            if (cookies.isEmpty()) return
+            synchronized(store) {
+                val list = store.getOrPut(url.host) { mutableListOf() }
+                for (c in cookies) {
+                    list.removeAll { it.name == c.name && it.path == c.path }
+                    if (c.expiresAt > System.currentTimeMillis()) list.add(c)
+                }
+            }
+        }
+        override fun loadForRequest(url: HttpUrl): List<Cookie> = synchronized(store) {
+            val list = store[url.host] ?: return emptyList()
+            val now = System.currentTimeMillis()
+            list.removeAll { it.expiresAt <= now }
+            list.filter { it.matches(url) }
+        }
+    }
 
     private val client = OkHttpClient.Builder()
         .cookieJar(cookieJar)
