@@ -207,4 +207,6 @@
     <string name="lgn_qq_not_installed">QQアプリが見つからないか起動に失敗しました。QQをインストールするか下のWebページをご利用ください。</string>
     <string name="lgn_qq_callback_loading">認証が戻りました。QQ Music にログインしています…</string>
     <string name="lgn_qq_launching">QQを起動しています…開かない場合はQQのインストール確認か下のWebログインをご利用ください。</string>
+    <string name="lgn_qq_scan_one_tap_btn">QR保存してQQスキャンを開く</string>
+    <string name="lgn_qq_qr_waiting">QQアプリでQRコードをスキャン</string>
 </resources>

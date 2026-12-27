@@ -212,4 +212,6 @@
     <string name="lgn_qq_not_installed">未检测到手机 QQ 或调起失败，请确认已安装手机 QQ，或改用下方网页登录</string>
     <string name="lgn_qq_callback_loading">已返回授权凭证，正在完成 QQ 音乐登录…</string>
     <string name="lgn_qq_launching">正在拉起手机 QQ…若没有弹出 QQ，请检查是否安装手机 QQ 或换用下方网页登录</string>
+    <string name="lgn_qq_scan_one_tap_btn">存码并拉起 QQ 扫一扫</string>
+    <string name="lgn_qq_qr_waiting">请用手机 QQ 扫码登录</string>
 </resources>

@@ -3,6 +3,7 @@ package top.aryun.cloudmusic.ui.screen
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.widget.Toast
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -11,6 +12,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -279,54 +281,105 @@ private val QQ_COOKIE_URLS = listOf(
 @Composable
 private fun QQWebLoginContent(nav: NavController) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val qrBytes by QqLoginBridge.qrPng.collectAsStateWithLifecycle()
     val oneTapStatus by QqLoginBridge.statusText.collectAsStateWithLifecycle()
     val successTick by QqLoginBridge.successTick.collectAsStateWithLifecycle()
 
-    // 一键登录成功后自动关闭登录页；离开页面时停止后台轮询
+    // 进入页面即生成官方登录二维码并后台轮询；成功后自动返回上一页
+    LaunchedEffect(Unit) { QqLoginBridge.prepareQrLogin(context) }
     LaunchedEffect(successTick) {
-        if (successTick > 0) {
-            nav.popBackStack()
-        }
+        if (successTick > 0) nav.popBackStack()
     }
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose { QqLoginBridge.stopPolling() }
     }
 
+    val qrBitmap = remember(qrBytes) {
+        qrBytes?.let { bytes ->
+            runCatching {
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         androidx.compose.material3.Surface(
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (qrBitmap != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(164.dp)
+                            .background(Color.White, RoundedCornerShape(12.dp))
+                            .padding(8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.foundation.Image(
+                            bitmap = qrBitmap,
+                            contentDescription = stringResource(R.string.lgn_title_qr),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(164.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(R.string.lgn_qq_onekey_hint),
+                    oneTapStatus.ifBlank { stringResource(R.string.lgn_qq_qr_waiting) },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(10.dp))
                 Button(
-                    onClick = { QqLoginBridge.startOneTapLogin(context) },
+                    onClick = {
+                        scope.launch {
+                            val tip = QqLoginBridge.saveQrToAlbumAndOpenScan(context)
+                            Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    enabled = qrBitmap != null,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.lgn_qq_onekey_btn))
+                    Text(stringResource(R.string.lgn_qq_scan_one_tap_btn))
                 }
-                if (oneTapStatus.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        oneTapStatus,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { QqLoginBridge.prepareQrLogin(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
                     )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.lgn_qq_refresh_qr))
                 }
             }
         }
 
         Text(
-            "下方为网页登录兜底（可切换 QQ 密码登录 / 网页扫码）：",
-            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            "下方为网页登录兜底（支持 QQ 密码登录 / 网页内扫码）：",
+            Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

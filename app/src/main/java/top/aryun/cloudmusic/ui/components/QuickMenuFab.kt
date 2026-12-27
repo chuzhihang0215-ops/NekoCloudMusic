@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.History
@@ -107,6 +108,7 @@ fun QuickMenuFab(
             if (!store.hideNavSearch) {
                 add(QuickFabAction(Routes.SEARCH, R.string.app_tab_search, Icons.Rounded.Search))
             }
+            add(QuickFabAction(Routes.settings("ACCOUNTS"), R.string.fab_account_manage, Icons.Rounded.AccountCircle))
         }
     }
 

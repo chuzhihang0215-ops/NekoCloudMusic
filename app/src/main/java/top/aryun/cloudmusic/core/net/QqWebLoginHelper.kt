@@ -1,14 +1,7 @@
 package top.aryun.cloudmusic.core.net
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.net.Uri
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.common.GlobalHistogramBinarizer
-import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
 import java.security.SecureRandom
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -47,8 +40,6 @@ import top.aryun.cloudmusic.core.model.Source
  */
 object QqLoginBridge {
     private const val CALLBACK_SCHEME = "nekocloudmusic"
-    private const val CALLBACK_HOST = "qqlogin"
-    private const val CALLBACK_PREFIX = "nekocloudmusic://qqlogin/"
 
     private const val CLIENT_ID = "100497308"
     private const val PT_APP_ID = "716027609"
@@ -62,8 +53,6 @@ object QqLoginBridge {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
-    private val qqPackages = listOf("com.tencent.mobileqq", "com.tencent.tim")
-
     private val httpClient = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
@@ -75,20 +64,16 @@ object QqLoginBridge {
     private val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollJob: Job? = null
 
-    /** 一键登录进度文案（UI 直接收集展示）。 */
+    /** 当前展示的二维码 PNG（与后台正在轮询的 qrsig 对应）。 */
+    val qrPng = MutableStateFlow<ByteArray?>(null)
     val statusText = MutableStateFlow("")
-
-    /** 自增计数器：每次登录成功 +1，登录页据此自动返回上一页。 */
     val successTick = MutableStateFlow(0)
 
-    /** MainActivity 收到可能的回跳深链时仅把 App 带回前台即可，登录由后台轮询完成。 */
+    @Volatile
+    private var currentPng: ByteArray? = null
+
     fun handleIntent(intent: android.content.Intent?) {
-        val data = intent?.data ?: return
-        if (data.scheme.equals(CALLBACK_SCHEME, ignoreCase = true) &&
-            data.host.equals(CALLBACK_HOST, ignoreCase = true)
-        ) {
-            // qrcode 模式登录在后台轮询里完成；收到深链不做任何跳转，避免干扰。
-        }
+        // 兼容回跳深链唤起前台，无需处理参数（登录由原生轮询完成）。
     }
 
     fun stopPolling() {
@@ -96,42 +81,86 @@ object QqLoginBridge {
         pollJob = null
     }
 
-    /** 开始一次一键登录：生成新二维码票据、拉起手机 QQ、后台轮询直到成功/失败/超时。 */
-    fun startOneTapLogin(context: Context) {
+    /** 拉取一张官方 QQ 登录二维码并在后台轮询扫码/确认结果。 */
+    fun prepareQrLogin(context: Context) {
         stopPolling()
-        val appContext = context.applicationContext
         pollJob = bridgeScope.launch {
+            qrPng.value = null
+            statusText.value = "正在生成登录二维码…"
             try {
-                statusText.value = "正在获取 QQ 登录票据…"
                 val cookieMap = linkedMapOf<String, String>()
-                val (qrText, qrsig) = fetchQrChallenge(cookieMap)
-                    ?: run {
-                        statusText.value = "获取二维码票据失败，请点「一键登录」重试"
-                        return@launch
-                    }
-                cookieMap["qrsig"] = qrsig
-
-                statusText.value = "正在拉起手机 QQ 授权确认页…"
-                val schemeUrl = "wtloginmqq://ptlogin/qlogin" +
-                    "?qrcode=" + Uri.encode(qrText) +
-                    "&schemacallback=" + Uri.encode(CALLBACK_PREFIX)
-                if (!launchQq(appContext, schemeUrl)) {
-                    statusText.value = "未检测到手机 QQ 或拉起失败，请确认已安装 QQ，或使用下方网页登录"
+                val pngBytes = fetchQrPng(cookieMap)
+                if (pngBytes == null || cookieMap["qrsig"].isNullOrBlank()) {
+                    statusText.value = "二维码加载失败，请点「刷新二维码」重试"
                     return@launch
                 }
-                statusText.value = "已调起手机 QQ，请在 QQ 中点击「确认登录」…"
+                currentPng = pngBytes
+                qrPng.value = pngBytes
+                statusText.value = "请用手机 QQ 扫一扫下方二维码（同手机可点上方按钮直达扫一扫）"
                 pollQrLogin(cookieMap)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                if (statusText.value != "登录成功，正在返回…") {
-                    statusText.value = "QQ 一键登录中断：${e.message ?: "网络异常"}（可重试或用下方网页登录）"
-                }
+                statusText.value = "网络异常：${e.message ?: "连接失败"}，请点击「刷新二维码」"
             }
         }
     }
 
-    private fun fetchQrChallenge(cookieMap: MutableMap<String, String>): Pair<String, String>? {
+    /**
+     * 把当前二维码保存到系统相册，并拉起手机 QQ 扫一扫。
+     * 走 QQ 官方真实的扫一扫流程（服务器视其与普通扫码一致，不触发第三方票据风控 73）。
+     */
+    suspend fun saveQrToAlbumAndOpenScan(context: Context): String = withContext(Dispatchers.IO) {
+        val png = currentPng
+        var saved = false
+        if (png != null) {
+            saved = runCatching {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "QQLoginQR_${System.currentTimeMillis()}.png")
+                    put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/QQLogin")
+                        put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+                    }
+                }
+                val collection = android.provider.MediaStore.Images.Media.getContentUri("external")
+                val uri = context.contentResolver.insert(collection, values) ?: return@runCatching false
+                context.contentResolver.openOutputStream(uri)?.use { it.write(png) }
+                    ?: return@runCatching false
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    values.clear()
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                    context.contentResolver.update(uri, values, null, null)
+                }
+                true
+            }.getOrDefault(false)
+        }
+
+        withContext(Dispatchers.Main) {
+            val scanLaunched = runCatching {
+                context.startActivity(
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("mqqapi://qrcode/scan"))
+                        .setPackage("com.tencent.mobileqq"),
+                )
+                true
+            }.getOrDefault(false)
+
+            if (!scanLaunched) {
+                runCatching {
+                    val launch = context.packageManager.getLaunchIntentForPackage("com.tencent.mobileqq")
+                        ?: return@runCatching
+                    launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(launch)
+                }
+            }
+        }
+        when {
+            saved -> "二维码已保存到相册（Pictures/QQLogin），在 QQ 扫一扫里点「相册」选最新那张，确认后本 App 会自动登录"
+            else -> "已拉起 QQ，请将二维码截图后在 QQ 扫一扫相册中选择"
+        }
+    }
+
+    private fun fetchQrPng(cookieMap: MutableMap<String, String>): ByteArray? {
         val url = "https://ssl.ptlogin2.qq.com/ptqrshow" +
             "?appid=$PT_APP_ID&e=2&l=M&s=3&d=72&v=4" +
             "&t=${0.1 + Math.random() * 0.8}" +
@@ -144,31 +173,7 @@ object QqLoginBridge {
             if (!resp.isSuccessful) return null
             absorbSetCookies(resp.headers("Set-Cookie"), cookieMap)
             val bytes = resp.body?.bytes() ?: return null
-            val qrText = decodeQrText(bytes) ?: return null
-            val qrsig = cookieMap["qrsig"].orEmpty()
-            if (qrsig.isEmpty() || !qrText.contains("?k=")) return null
-            return qrText to qrsig
-        }
-    }
-
-    private fun decodeQrText(bytes: ByteArray): String? {
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-        return try {
-            val w = bitmap.width
-            val h = bitmap.height
-            val pixels = IntArray(w * h)
-            bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-            val source = RGBLuminanceSource(w, h, pixels)
-            val hints = mapOf(DecodeHintType.TRY_HARDER to true)
-            runCatching {
-                QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), hints).text
-            }.getOrElse {
-                QRCodeReader().decode(BinaryBitmap(GlobalHistogramBinarizer(source)), hints).text
-            }
-        } catch (_: Exception) {
-            null
-        } finally {
-            bitmap.recycle()
+            return if (bytes.isNotEmpty()) bytes else null
         }
     }
 
@@ -207,11 +212,12 @@ object QqLoginBridge {
                 absorbSetCookies(resp.headers("Set-Cookie"), cookieMap)
                 resp.body?.string().orEmpty()
             }
-            val m = Regex("""ptuiCB\('([^']*)','([^']*)','([^']*)'""").find(body)
+            val m = Regex("""ptuiCB\(\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*'([^']*)'""").find(body)
             if (m == null) {
                 delay(1800)
                 continue
             }
+            val serverMsg = m.groupValues[5]
             when (val code = m.groupValues[1]) {
                 "66" -> Unit // 未扫码：保持等待文案
                 "67" -> statusText.value = "QQ 已识别登录请求，请在手机 QQ 中点击「确认登录」…"
@@ -242,7 +248,11 @@ object QqLoginBridge {
                     }
                     return
                 }
-                else -> Unit
+                else -> {
+                    statusText.value = "QQ 提示：$serverMsg（$code）" +
+                        if (code == "69" || code == "70" || code == "73") "，请重新刷新二维码扫码" else ""
+                    if (code != "69") return
+                }
             }
             delay(1800)
         }
@@ -273,6 +283,10 @@ object QqLoginBridge {
             }
             val pSkey = cookieMap["p_skey"].orEmpty()
             if (pSkey.isEmpty()) return@runCatching null
+            if (cookieMap["uin"].isNullOrBlank()) {
+                val puin = cookieMap["p_uin"].orEmpty().ifBlank { cookieMap["pt2gguin"].orEmpty() }
+                if (puin.isNotBlank()) cookieMap["uin"] = puin
+            }
 
             // 2. OAuth authorize 换 code（带登录 Cookie，禁止自动跟随重定向以拿 Location）
             val state = randomHex(16)
@@ -371,27 +385,6 @@ object QqLoginBridge {
                 out
             }
         }.getOrNull()
-    }
-
-    private fun launchQq(context: Context, schemeUrl: String): Boolean {
-        for (pkg in qqPackages) {
-            val ok = runCatching {
-                context.startActivity(
-                    android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(schemeUrl))
-                        .setPackage(pkg)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-                true
-            }.getOrDefault(false)
-            if (ok) return true
-        }
-        return runCatching {
-            context.startActivity(
-                android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(schemeUrl))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            true
-        }.getOrDefault(false)
     }
 
     private fun cookieHeader(map: Map<String, String>): String =

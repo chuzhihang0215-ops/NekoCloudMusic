@@ -42,4 +42,5 @@
     <string name="fab_quick_menu_desc">快捷功能菜单（点按展开，长按拖动）</string>
     <string name="set_nav_show_fab">显示悬浮功能球</string>
     <string name="set_nav_show_fab_desc">默认在右下角，长按拖动位置，点按旋转展开动态、历史、搜索</string>
+    <string name="fab_account_manage">账号管理</string>
 </resources>

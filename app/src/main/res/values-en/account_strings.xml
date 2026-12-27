@@ -207,4 +207,6 @@
     <string name="lgn_qq_not_installed">QQ app not found or failed to launch. Install QQ or sign in via the web page below.</string>
     <string name="lgn_qq_callback_loading">Authorization returned, finishing QQ Music sign-in…</string>
     <string name="lgn_qq_launching">Launching QQ… If nothing opens, check that QQ is installed or use web sign-in below.</string>
+    <string name="lgn_qq_scan_one_tap_btn">Save QR &amp; open QQ Scan</string>
+    <string name="lgn_qq_qr_waiting">Scan with mobile QQ to sign in</string>
 </resources>
