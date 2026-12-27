@@ -214,7 +214,7 @@
     <string name="set_changelog_title">本版本更新了什么</string>
     <string name="set_changelog_version">版本 %1$s</string>
     <string name="set_changelog_ok">知道了</string>
-    <string name="set_changelog_body">1. QQ 音乐 / YouTube 账号、搜索与曲库入口补齐：设置→账号新增 YouTube，曲库新增 QQ 音乐与 YouTube 标签\n2. 歌词匹配平台与「更换音频」加入 QQ 音乐；跨源跟随加入 QQ 音乐和「自动」轮转（网易云→酷狗→哔哩哔哩→QQ 音乐）\n3. 跨源跟随下方新增「自动寻找歌词」：自动或指定 QQ 音乐 / 网易云 / 酷狗 / 哔哩哔哩 / YouTube；B站用 CC 字幕，YouTube 用 YouTube Music 歌词\n4. B站 UP 主页直播状态改为直播红色「正在直播」、未直播「暂未直播」，右移并做成按钮样式\n5. QQ 音乐搜索/取链参考 HyperOnlineVideo 使用的 musicu 接口，匿名取链受限时继续跨源兜底</string>
+    <string name="set_changelog_body">1. 修复曲库→歌单详情只加载第一页的问题：网易云 / 酷狗 / B站歌单现在滚到底会自动继续加载全部歌曲\n2. 之前 142 首只显示 50 首、173 首只显示 100 首、182 首只显示 19 首，都是自动续页只检查了一次导致的，现已修复</string>
 
     <!-- 外链打开失败提示 -->
     <string name="set_no_browser_app">未检测到能打开链接的应用</string>

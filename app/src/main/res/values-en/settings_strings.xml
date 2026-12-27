@@ -211,7 +211,7 @@
     <string name="set_changelog_title">What changed in this version</string>
     <string name="set_changelog_version">Version %1$s</string>
     <string name="set_changelog_ok">Got it</string>
-    <string name="set_changelog_body">1. QQ Music / YouTube accounts, search and library entries completed: YouTube added to Settings → Accounts, QQ Music and YouTube tabs added to Library\n2. QQ Music added to the lyric-match platforms and “Replace audio”; cross-source follow now includes QQ Music and an Auto cycle (NetEase → Kugou → Bilibili → QQ Music)\n3. New “Auto find lyrics” below cross-source follow: Auto or a chosen platform (QQ Music / NetEase / Kugou / Bilibili / YouTube); Bilibili uses CC subtitles and YouTube uses YouTube Music lyrics\n4. Bilibili creator pages now show a red “LIVE” badge when live, “Offline” otherwise; moved right and styled as a button\n5. QQ Music search/streaming now uses the HyperOnlineVideo-style musicu endpoints, with cross-source fallback when anonymous streaming is restricted</string>
+    <string name="set_changelog_body">1. Fixed library playlist details loading only the first page: NetEase / Kugou / Bilibili playlists now auto-load all songs when scrolling to the bottom\n2. The cases where 142 songs showed 50, 173 showed 100, and 182 showed 19 were caused by the auto-load check running only once; this is now fixed</string>
 
     <!-- Link opening failure toast -->
     <string name="set_no_browser_app">No app found that can open this link</string>

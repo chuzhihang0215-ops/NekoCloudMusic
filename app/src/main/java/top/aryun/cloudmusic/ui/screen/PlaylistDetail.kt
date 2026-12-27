@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -288,13 +289,21 @@ fun PlaylistDetailScreen(nav: NavController, id: String, source: Source = Source
 
         val listState = rememberLazyListState()
 
-        // 滚到接近底部时自动续下一页，不再要求手动点「加载更多」
-        LaunchedEffect(listState, hasMore, loading) {
-            if (!hasMore || loading) return@LaunchedEffect
-            val info = listState.layoutInfo
-            if (info.totalItemsCount == 0) return@LaunchedEffect
-            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@LaunchedEffect
-            if (lastVisible >= info.totalItemsCount - 6) loadPage(page + 1)
+        // 滚到接近底部时自动续下一页，不再要求手动点「加载更多」。
+        // 必须用 snapshotFlow 持续观察滚动；只写 LaunchedEffect(listState, hasMore, loading)
+        // 会在首屏检查一次后停住，导致永远只显示第一页（50/100/19 首）。
+        LaunchedEffect(listState) {
+            snapshotFlow {
+                val info = listState.layoutInfo
+                val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+                lastVisible to info.totalItemsCount
+            }.collect { (lastVisible, totalItemsCount) ->
+                if (hasMore && !loading && totalItemsCount > 0 &&
+                    lastVisible >= totalItemsCount - 6
+                ) {
+                    loadPage(page + 1)
+                }
+            }
         }
 
         LazyColumn(
